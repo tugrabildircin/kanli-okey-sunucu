@@ -1,0 +1,9 @@
+{
+  "name": "kanli-okey-sunucu",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Kanli Okey online oyun sunucusu",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}
