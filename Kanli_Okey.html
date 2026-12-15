@@ -412,7 +412,7 @@ function render(){
  if(typeof TM!=="undefined"&&TM.g===G&&!G.over)setBars((TLIM-(Date.now()-TM.t0))/TLIM,G.turn);
  if(ONLG&&ONLG.host)onlQ();
 }
-const TB='<div class="tbar"><i></i><em></em></div>',TLIM=30000;let TM={g:null,key:"",t0:0,last:Date.now()},SNAP=null;
+const TB='<div class="tbar"><i></i><em></em></div>',TLIM=45000;let TM={g:null,key:"",t0:0,last:Date.now()},SNAP=null;
 function autoTile(){const me=G.p[0],r=me.rack;let best=null;
  r.forEach(t=>{if(isOk(t)||G.marks[t.id]===2)return;const f=fc(t);let u=0;r.forEach(o=>{if(o===t)return;const g=fc(o);if(isOk(o))u+=1;else if(g.n===f.n&&g.c!==f.c)u+=2;else if(g.n===f.n&&g.c===f.c)u+=2;else if(g.c===f.c&&Math.abs(g.n-f.n)<=2)u+=2});
   if(me.open&&flagMelds(t).length)u+=50;
@@ -644,14 +644,14 @@ function renderDet(){let o=$("dt");if(detH===null||!G.hist[detH]){if(o)o.remove(
  if(G.mode==="team"){const c=a=>G.hist.slice(0,detH+1).reduce((s,h)=>s+h.pen[a[0]]+h.pen[a[1]],0);add("p",`Takım toplamı · Biz (Sen+Ayşe): ${c([0,2])} · Onlar (Hasan+Mehmet): ${c([1,3])}`)}
  add("button","Kapat","p").onclick=closeDet;
  o.replaceChildren(bx)}
-function nextHand(){if(ONLG&&!ONLG.host){closeOv();toast("Yeni eli oda sahibi başlatacak");return}closeOv();if(G.hand>=8)start();else{G.hand++;deal()}}
+function nextHand(){if(ONLG&&!ONLG.host){closeOv();if(G&&G.over&&G.hand>=8){onlEnd("Oyun bitti. Masa sahibi yeni oyun başlatabilir.");return}toast("Yeni el birazdan başlıyor");return}closeOv();if(G.hand>=8)start();else{G.hand++;deal()}}
 function showEnd(){closeOv();closeRep();
  const h=G.hist[G.hist.length-1],fin=G.hand>=8;
  const rows=G.p.map((p,i)=>`<tr${i===h.w?' class="win"':""}><td>${NAMES[i]}${i===h.w?" 🏁":""}</td><td>${h.pen[i]>0?"+":""}${h.pen[i]}</td><th>${G.score[i]}</th></tr>`).join("");
  const sg=x=>(x>0?"+":"")+x,tr=(l,a,b,ws)=>`<tr${ws.includes(h.w)?' class="win"':""}><th>${l}</th><th>${sg(h.pen[a]+h.pen[b])}</th><th>${G.score[a]+G.score[b]}</th></tr>`,trows=G.mode==="team"?tr(ONLG?"Biz ("+NAMES[0]+"+"+NAMES[2]+")":"Biz (Sen+Ayşe)",0,2,[0,2])+tr(ONLG?"Onlar ("+NAMES[1]+"+"+NAMES[3]+")":"Onlar (Hasan+Mehmet)",1,3,[1,3]):"";
  const o=document.createElement("div");o.id="ov";o.className="ovl";
  o.innerHTML=`<div class="box"><h2>${fin?"Oyun bitti":"El bitti"} · El ${G.hand+1}/9</h2><p>${G.log}${fin&&G.bet?` <br><b>${G.chipD>0?"+":""}${G.chipD} 🪙</b>`:""}</p><table><tr><th>Oyuncu</th><th>Bu el</th><th>Toplam</th></tr>${rows}${trows}</table>`+(fin?"":'<div class="cdbar"><i></i></div><p class="cd sm"></p>')+`${fin?'<button class="hmb">Ana sayfaya dön</button>':""}<button class="dtb">Ceza detayı</button><button class="p go">${fin?"Yeniden oyna":"Hemen başlat"}</button></div>`;
- document.body.appendChild(o);o.querySelector(".go").onclick=nextHand;o.querySelector(".dtb").onclick=()=>showDet();const hb=o.querySelector(".hmb");if(hb)hb.onclick=()=>{o.remove();closeDet();const f=$("fn");if(f)f.remove();showHome()};
+ document.body.appendChild(o);o.querySelector(".go").onclick=nextHand;o.querySelector(".dtb").onclick=()=>showDet();const hb=o.querySelector(".hmb");if(hb)hb.onclick=()=>{o.remove();closeDet();const f=$("fn");if(f)f.remove();if(ONLG)return onlEnd(null);showHome()};
  if(!fin){let n=10;const cd=o.querySelector(".cd"),bar=o.querySelector(".cdbar i"),tick=()=>{cd.textContent=`Yeni el ${n} sn içinde başlıyor…`};tick();
   setTimeout(()=>{bar.style.transition="width 10s linear";bar.style.width="0"},60);
   cdT=setInterval(()=>{n--;if(n<=0)nextHand();else tick()},1000)}}
@@ -701,7 +701,7 @@ function pick(m){const o=$("hm");if(o)o.remove();start(m)}
 function defPR(){return{name:"Misafir"+(1000+Math.random()*9000|0),chips:10000,day:"",av:"🙂",own:{av:{"🙂":1},th:{0:1}},nt:[],ms:[],ad:{d:"",n:0,t:0},code:"OK"+(1000+Math.random()*9000|0)}}
 let PR=defPR(),LB={mode:"solo",tab:"home",bet:100,lb:"chips"};
 try{const s=JSON.parse(localStorage.getItem("ok_pr")||"null");if(s&&s.name)PR=Object.assign(defPR(),s)}catch(e){}
-function savePR(){try{localStorage.setItem("ok_pr",JSON.stringify(PR))}catch(e){}}
+function savePR(){try{if(ONL.st==="ok")onlSend({t:"chips",v:PR.chips})}catch(e){}try{localStorage.setItem("ok_pr",JSON.stringify(PR))}catch(e){}}
 const ROOMS=[["Acemi",100,500],["Orta",1000,5000],["Usta",10000,50000],["Efsane",100000,500000]];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const AVS=["🙂","😎","🦊","🐯","🦅","👑","🎩","🐉"],THN=["Zümrüt","Bordo","Gece mavisi"],FR=[["Hasan",1],["Ayşe",1],["Mehmet",0]],LBOTS=[["Kaan",48200,61],["Elif",36500,48],["Burak",29800,40],["Selin",21400,33],["Mert",15900,27],["Deniz",9700,19],["Zeynep",6100,12]];
@@ -792,15 +792,15 @@ function leaveCancel(){const o=$("lv");if(o)o.remove()}
 function leaveOk(){leaveCancel();if(G&&G.bet){const b=G.bet;PR.chips=Math.max(0,PR.chips-b);savePR();addNt("Masadan ayrıldın: −"+b+" 🪙");addMs("Masa Yöneticisi","Oyundan erken ayrıldığın için bahsin ("+b+" 🪙) kaybedildi.");G.left=true;G.over=true;G.bet=0;closeRep();const f=$("fn");if(f)f.remove()}showHome()}
 // İnternetteki ortak sunucu (Render). Değişirse sadece bu satırı güncelle.
 const OKEY_SRV="wss://kanli-okey-hbfp.onrender.com";
-let ONL={st:"off",url:OKEY_SRV,msg:"",ws:null,id:"",room:null,chat:[],auto:false,urls:[],wk:0};try{ONL.url=localStorage.getItem("ok_srv")||OKEY_SRV}catch(e){}
-try{if(/^https?:$/.test(location.protocol))fetch("/health").then(r=>r.json()).then(j=>{if(j&&j.kanli){ONL.auto=true;ONL.url=(location.protocol==="https:"?"wss://":"ws://")+location.host;onlConnect()}}).catch(()=>{})}catch(e){}
-function onlRefresh(){if(LB&&LB.tab==="online"&&$("hm"))lobby()}
+// kind: "online" (internet sunucusu) ya da "lan" (aynı ağdaki bilgisayarda çalışan sunucu)
+let ONL={st:"off",url:OKEY_SRV,kind:"online",msg:"",ws:null,id:"",hi:false,lobby:null,salon:null,wk:0,lan:""};
+try{ONL.lan=localStorage.getItem("ok_lan")||""}catch(e){}
+function onlRefresh(){if(!LB||!$("hm")||!["online","lan","salon","home"].includes(LB.tab))return;const a=document.activeElement;if(a&&a.tagName==="INPUT"&&$("hm").contains(a)&&a.value){clearTimeout(onlRefresh.t);onlRefresh.t=setTimeout(onlRefresh,1500);return}lobby()}
 function onlSend(o){if(ONL.ws&&ONL.ws.readyState===1)ONL.ws.send(JSON.stringify(o))}
-function onlConnect(){const i=$("srv"),u=(i?i.value:ONL.url).trim();ONL.url=u;try{localStorage.setItem("ok_srv",u)}catch(e){}
- if(!/^wss?:\/\/.+/i.test(u)){ONL.st="off";ONL.msg="Adres ws:// ya da wss:// ile başlamalı.";return onlRefresh()}
- onlClose();ONL.st="try";ONL.msg="";onlRefresh();
+function onlConnectTo(u,kind){u=String(u||"").trim();if(!/^wss?:\/\/.+/i.test(u)){ONL.st="off";ONL.msg="Adres ws:// ile başlamalı (örnek: ws://192.168.1.23:3000).";return onlRefresh()}
+ onlClose();ONL.url=u;ONL.kind=kind;ONL.st="try";ONL.msg="";onlRefresh();
  if(/^wss:/i.test(u))return onlWake(u);onlOpen(u,8000)}
-function onlCloud(){const i=$("srv");if(i)i.value=OKEY_SRV;ONL.url=OKEY_SRV;onlConnect()}
+function onlConnect(){onlConnectTo(ONL.url,ONL.kind)}
 // İnternet sunucusu bir süre kullanılmayınca uyur: önce uyandır, hazır olunca bağlan (en çok 2 dakika)
 function onlWake(u){const b=u.replace(/^ws/i,"http"),tok=++ONL.wk,t0=Date.now();
  const again=()=>{if(ONL.wk!==tok||ONL.st!=="try")return;const sn=(Date.now()-t0)/1000|0;
@@ -811,30 +811,52 @@ function onlWake(u){const b=u.replace(/^ws/i,"http"),tok=++ONL.wk,t0=Date.now();
  once()}
 function onlOpen(u,ms){let done=false;const end=(st,m)=>{if(done)return;done=true;ONL.st=st;ONL.msg=m;onlRefresh()};
  try{const w=new WebSocket(u);ONL.ws=w;const t=setTimeout(()=>{end("off","Sunucu "+(ms/1000|0)+" saniyede yanıt vermedi.");try{w.close()}catch(e){}},ms);
-  w.onopen=()=>{clearTimeout(t);end("ok","");onlUrls(u);onlSend({t:"hello",name:PR.name,av:PR.av,tok:onlTok()});onlOnHello()};
+  w.onopen=()=>{clearTimeout(t);end("ok","");onlSend({t:"hello",name:PR.name,av:PR.av,tok:onlTok(),chips:PR.chips});onlOnHello()};
   w.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}onlHandle(m)};
-  w.onerror=()=>{clearTimeout(t);end("off","Sunucuya bağlanılamadı. Adresi ve sunucunun çalıştığını kontrol et.")};
-  w.onclose=()=>{clearTimeout(t);if(ONL.ws===w){ONL.ws=null;ONL.room=null;ONL.chat=[];if(ONLG)onlLost();if(ONL.st==="ok"){ONL.st="off";ONL.msg="Bağlantı koptu."}onlRefresh()}}}catch(e){end("off","Bağlantı başlatılamadı.")}}
-function onlUrls(u){ONL.urls=[];try{const b=u.replace(/^ws/i,"http");fetch(b+"/health").then(r=>r.json()).then(j=>{ONL.urls=(j&&j.urls&&j.urls.length)?j.urls:[b];onlRefresh()}).catch(()=>{ONL.urls=[b];onlRefresh()})}catch(e){}}
-function onlInvite(i){const U=(ONL.urls[i]||ONL.urls[0]||""),c=ONL.room?ONL.room.code:"";return"Kanlı Okey'e gel! Adres: "+U+" · Oda kodu: "+c}
-function onlCopy(i){const t=onlInvite(i);const ok=()=>toast("Kopyalandı");try{navigator.clipboard.writeText(t).then(ok,()=>{onlCopyOld(t);ok()})}catch(e){onlCopyOld(t);ok()}}
-function onlCopyOld(t){const a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();try{document.execCommand("copy")}catch(e){}a.remove()}
-function onlShare(i){const t=onlInvite(i);if(navigator.share)navigator.share({text:t}).catch(()=>{});else onlCopy(i)}
-function onlClose(){ONL.wk++;ONL.msg="";const w=ONL.ws;ONL.ws=null;ONL.room=null;ONL.chat=[];if(w)try{w.close()}catch(e){}ONL.st="off"}
-function onlHandle(m){if(m.t==="welcome"||m.t==="hi"){ONL.id=m.id;return}
- if(m.t==="room"){const first=!ONL.room||ONL.room.code!==m.code;ONL.room=m;if(first)ONL.chat=[];onlRefresh();onlRoomChk()}
- else if(m.t==="msg"){onlMsg(m.from,m.data)}
- else if(m.t==="left"){ONL.room=null;ONL.chat=[];if(ONLG)onlEnd("Online masadan ayrıldın.");onlRefresh()}
- else if(m.t==="err"){ONL.msg=m.x;if(ONLG&&!ONL.room)onlEnd(m.x);onlRefresh()}
- else if(m.t==="chat"){ONL.chat.push([m.from,m.x]);const l=$("chl");if(l){l.insertAdjacentHTML("beforeend",`<div><b>${esc(m.from)}:</b> ${esc(m.x)}</div>`);l.scrollTop=l.scrollHeight}}}
-function onlNeed(){ONL.msg="Önce yukarıdaki sunucu adresini yazıp Bağlan'a bas.";onlRefresh()}
-function onlCreate(){ONL.msg="";onlSend({t:"create"})}
-function onlJoin(){const c=($("rc")||{}).value||"";ONL.msg="";onlSend({t:"join",code:c.trim().toUpperCase()})}
-function onlLeave(){onlSend({t:"leave"})}
+  w.onerror=()=>{clearTimeout(t);end("off",ONL.kind==="lan"?"Bu adreste sunucu bulunamadı. Bilgisayarda sunucunun açık olduğunu ve aynı wifi'de olduğunu kontrol et.":"Sunucuya bağlanılamadı.")};
+  w.onclose=()=>{clearTimeout(t);if(ONL.ws===w){ONL.ws=null;ONL.hi=false;ONL.lobby=null;ONL.salon=null;if(ONLG)onlLost();if(ONL.st==="ok"){ONL.st="off";ONL.msg="Bağlantı koptu."}if(LB.tab==="salon"&&$("hm"))LB.tab=ONL.kind==="lan"?"lan":"online";onlRefresh()}}}catch(e){end("off","Bağlantı başlatılamadı.")}}
+function onlClose(){ONL.wk++;ONL.msg="";const w=ONL.ws;ONL.ws=null;ONL.hi=false;ONL.lobby=null;ONL.salon=null;if(w)try{w.close()}catch(e){}ONL.st="off"}
+function onlHandle(m){
+ if(m.t==="welcome"){ONL.id=m.id;return}
+ if(m.t==="hi"){ONL.id=m.id;ONL.hi=true;return}
+ if(m.t==="lobby"){ONL.lobby=m;if(ONL.kind==="lan"&&!ONL.salon&&!ONLG&&LB.tab==="lan"){onlSend({t:"enter",salon:"yerel"});return}onlRefresh();return}
+ if(m.t==="salon"){ONL.salon=m.s;if(!ONLG&&$("hm")&&LB.tab!=="salon"&&["online","lan"].includes(LB.tab))LB.tab="salon";onlRefresh();return}
+ if(m.t==="msg"){onlMsg(m.from,m.data);return}
+ if(m.t==="info"){toast(m.x);return}
+ if(m.t==="err"){ONL.msg=m.x;toast(m.x);onlRefresh();return}
+ if(m.t==="kicked"){if(ONLG)onlEnd(m.x);else{toast(m.x);if(/odası|odasından/.test(m.x)){ONL.salon=null;if(LB.tab==="salon")go("online")}}return}
+ if(m.t==="nogame"){if(ONLG)onlEnd("Oyun bulunamadı; sunucu yeniden başlamış olabilir.");else toast("Devam eden bir oyunun yok.");return}}
 // Bulut sunucusu (Render) boşta kalan bağlantıyı uyutmasın: 4 dakikada bir küçük bir sinyal
 setInterval(()=>{try{if(ONL.ws&&ONL.ws.readyState===1)ONL.ws.send('{"t":"ping"}')}catch(e){}},240000);
-function onlChat(){const i=$("cm");if(!i||!i.value.trim())return;onlSend({t:"chat",x:i.value.trim()});i.value=""}
-function go(t){LB.tab=t;LB.rst=false;lobby()}
+// ---- salon / masa işlemleri ----
+function onlEnter(id){ONL.msg="";onlSend({t:"enter",salon:id})}
+function onlCreateTable(){const s=ONL.salon;if(!s)return;const bet=s.bets.includes(LB.tbet)?LB.tbet:s.bets[0];onlSend({t:"tcreate",mode:LB.tmode==="team"?"team":"solo",bet})}
+function onlSit(tid,i){onlSend({t:"sit",table:tid,seat:i})}
+function onlKick(tid,i){onlSend({t:"kick",table:tid,seat:i})}
+function onlStand(){onlSend({t:"stand"})}
+function onlBegin(){onlSend({t:"tstart"})}
+function onlPrivCreate(){const i=$("pnm"),n=i?i.value.trim():"";if(n.length<3){toast("Oda adı en az 3 harf olmalı");return}onlSend({t:"pcreate",name:n})}
+function onlPriv(k,o){onlSend(Object.assign({t:k,room:ONL.salon?ONL.salon.id:""},o||{}))}
+function goOnline(){if(ONL.kind!=="online"||(ONL.st!=="ok"&&ONL.st!=="try"))onlConnectTo(OKEY_SRV,"online");go("online")}
+function goLan(){if(ONL.kind==="online"&&ONL.st==="ok"){}go("lan")}
+function onlLanGo(){const i=$("lanu");let u=i?i.value.trim():"";if(u&&!/^wss?:\/\//i.test(u))u="ws://"+u.replace(/^https?:\/\//i,"");if(u&&!/:\d+$/.test(u.replace(/\/$/,"")))u=u.replace(/\/$/,"")+":3000";ONL.lan=u;try{localStorage.setItem("ok_lan",u)}catch(e){}onlConnectTo(u,"lan")}
+// ---- açılış: sunucuya bağlan (en çok 15 sn), sonra ana sayfa ----
+function onlBoot(){let host="";try{host=/^https?:$/.test(location.protocol)?location.host:""}catch(e){}
+ const own=host&&!/onrender\.com$/.test(host)?(location.protocol==="https:"?"wss://":"ws://")+host:"";
+ const o=document.createElement("div");o.id="boot";o.className="ovl";o.style.zIndex=400;o.style.background="radial-gradient(ellipse at 50% 40%,#16708a,#09384a)";
+ o.innerHTML=`<div class="box" style="text-align:center;max-width:420px"><h2 style="margin:4px 0 2px">Kanlı Okey</h2><p id="bootm">Sunucuya bağlanıyor…</p><div class="cdbar"><i id="bootb" style="width:100%"></i></div><div id="bootx"></div></div>`;
+ document.body.appendChild(o);
+ if(own){ONL.lan=own;onlConnectTo(own,"lan")}else onlConnectTo(OKEY_SRV,"online");
+ const t0=Date.now(),LIM=15000;let fin=false;
+ const done=(ok)=>{if(fin)return;fin=true;clearInterval(iv);const m=$("bootm"),x=$("bootx");if(!m||!x){if(!$("hm"))showHome();return}
+  if(ok){m.innerHTML="<b style='color:#1c8a3a'>Bağlantı başarılı ✓</b>";setTimeout(()=>{o.remove();showHome();tutAsk()},700)}
+  else{m.innerHTML="Sunucuya bağlanılamadı.<br><small>İnternet bağlantını kontrol et. Bu sırada <b>botlarla çevrimdışı</b> oynayabilirsin; sunucuya bağlanmayı arka planda denemeye devam ediyoruz.</small>";
+   x.innerHTML='<button class="p" style="margin-top:10px">Tamam</button>';x.firstChild.onclick=()=>{o.remove();showHome();tutAsk()}}};
+ const iv=setInterval(()=>{const b=$("bootb"),el=Date.now()-t0;if(b)b.style.width=Math.max(0,100-el/LIM*100)+"%";
+  if(ONL.st==="ok"&&ONL.hi)done(true);else if(el>=LIM)done(false)},100)}
+// sunucu bağlıyken bağlantı kopunca ve uygulama açıkken internet gelince sessizce tekrar dene
+setInterval(()=>{if(ONLG||ONL.st==="try"||ONL.st==="ok"||$("boot"))return;if(ONL.kind==="online")onlConnectTo(OKEY_SRV,"online")},60000);
+function go(t){if(LB.tab==="salon"&&t!=="salon"&&ONL.salon){onlSend({t:"exit"});ONL.salon=null}LB.tab=t;LB.rst=false;lobby()}
 function showHome(){closeOv();closeRep();closeDet();LB.tab="home";let o=$("hm");if(o)o.remove();o=document.createElement("div");o.id="hm";o.className="ovl lob";o.style.zIndex=250;document.body.appendChild(o);lobby()}
 function buy(k,id,pr){if(PR.own[k][id])return;if(PR.chips<pr){toast("Yeterli çipin yok");return}PR.chips-=pr;PR.own[k][id]=1;savePR();addNt("Satın alındı: "+(k==="av"?"avatar "+id:"masa rengi "+THN[id])+" (−"+pr+" 🪙)");toast("Satın alındı");lobby()}
 function useIt(k,id){if(k==="av")PR.av=id;else setTh(+id);savePR();lobby()}
@@ -853,20 +875,19 @@ function homeWide(){const L=lvl(),un=PR.nt.filter(x=>!x.r).length,um=PR.ms.filte
  <div class="pn tp" style="left:630px" onclick="go('ads')"><div style="font-size:19px">Günlük bonus</div><div style="font-size:40px;line-height:1.1">🪙🪙</div><div class="tm" id="h2t">00:00:00</div></div>
  ${profCard()}
  <div class="logo"><div class="lt">${lt}</div><div class="ok">OKEY</div><div class="bn">TÜRK 101 OKEY</div></div>
- <div class="menu"><div class="m1" onclick="go('rooms')">ODA SEÇ</div><div class="play" onclick="playRoom(100)">HEMEN OYNA</div><div class="md"><button class="${T?"":"on"}" onclick="LB.mode='solo';lobby()">Tekli</button><button class="${T?"on":""}" onclick="LB.mode='team';lobby()">Eşli</button></div><div class="m1" onclick="go('open')">MASA AÇ</div><div class="m1" style="color:#9be3a8" onclick="go('online')">ONLINE OYNA</div></div>
+ <div class="menu"><div class="play" onclick="goOnline()">ONLINE OYNA</div><div class="sm2" style="cursor:default">${onlStatus()}</div><div class="m1" onclick="go('bots')">BOTLARLA OYNA</div><div class="m1" onclick="goLan()">AĞDA OYNA</div></div>
+
  <div class="pn tl" style="top:14px" onclick="tutStart()"><span>🎓</span>Öğrenme oyunu</div><div class="pn tl" style="top:84px" onclick="go('rules')"><span>📖</span>Kurallar</div>
  <div class="bar"><div class="pn" onclick="go('friends')"><span>👥</span></div><div class="pn" onclick="go('settings')"><span>⚙️</span></div><div class="pn" onclick="go('board')"><span>🏆</span>Liderlik</div><div class="pn" onclick="go('msgs')"><span>✉️</span>Mesaj${um?`<i>${um}</i>`:""}</div><div class="pn" onclick="go('notifs')"><span>🔔</span>Bildirim${un?`<i>${un}</i>`:""}</div><div class="pn gr" onclick="go('store')"><span>🛒</span>Mağaza</div></div>
  </div>`}
 setInterval(()=>{const e=$("h2t");if(!e)return;const n=new Date(),m=new Date(n);m.setHours(24,0,0,0);const d=Math.max(0,m-n)/1000|0,f=x=>String(x).padStart(2,"0");e.textContent=f(d/3600|0)+":"+f(d/60%60|0)+":"+f(d%60)},500);
 function lobby(){const o=$("hm");if(!o)return;const tab=LB.tab,T=LB.mode==="team",un=PR.nt.filter(x=>!x.r).length,um=PR.ms.filter(x=>!x.r).length,L=lvl(),st=stats();
  if(tab==="home"&&matchMedia(WIDE).matches){o.classList.add("home2");o.innerHTML=homeWide();return}o.classList.remove("home2");
- const back=matchMedia(WIDE).matches?"home":({rooms:"play",open:"play"}[tab]||"home");let body="";
+ const back=tab==="salon"?(ONL.kind==="lan"?"lan":"online"):"home";let body="";
  const tile=(ic,lb,t,n)=>`<button onclick="go('${t}')"><span>${ic}</span>${lb}${n?`<i class="bdg">${n}</i>`:""}</button>`;
  const modeRow=`<div class="g2"><button class="${T?"":"p"}" onclick="LB.mode='solo';lobby()">Tekli</button><button class="${T?"p":""}" onclick="LB.mode='team';lobby()">Eşli</button></div>`;
- if(tab==="home")body=`<button class="big" onclick="go('play')">OYNA<small>Botlarla masa kur</small></button><div class="tg">${tile("🌐","Online oyna","online")}${tile("🏠","Lobiler","rooms")}${tile("👥","Arkadaşlar","friends")}${tile("🏆","Liderlik","board")}${tile("🛒","Mağaza","store")}${tile("✉️","Mesajlar","msgs",um)}${tile("🔔","Bildirimler","notifs",un)}${tile("🎁","Ücretsiz coin","ads")}${tile("👤","Profil","profile")}${`<button onclick="tutStart()"><span>🎓</span>Öğrenme oyunu</button>`}${tile("📖","Kurallar","rules")}${tile("⚙️","Ayarlar","settings")}</div>${PR.chips<500?`<button onclick="PR.chips+=3000;savePR();addNt('Çip yüklendi: +3000 🪙');lobby()">Çip yükle +3000</button>`:""}`;
- else if(tab==="play")body=`${modeRow}<button class="big" onclick="playRoom(100)">HEMEN OYNA<small>Rastgele masa · bahis 100</small></button><div class="g2"><button onclick="go('rooms')">Lobiler</button><button onclick="go('open')">Oda aç</button></div>`;
- else if(tab==="rooms")body=`${modeRow}`+ROOMS.map(r=>`<div class="li"><div><b>${r[0]}</b><small>Bahis ${r[1]} · en az ${r[2]} 🪙</small></div><button ${PR.chips<r[2]?"disabled":""} onclick="playRoom(${r[1]})">Otur</button></div>`).join("");
- else if(tab==="open")body=`${modeRow}<p class="sm">Masa bahsini seç</p><div class="g3">${[100,500,1000,5000].map(b=>`<button class="${LB.bet===b?"p":""}" onclick="LB.bet=${b};lobby()">${b}</button>`).join("")}</div><button class="big" onclick="playRoom(LB.bet)">Masayı aç ve başla<small>Boş koltuklar botlarla dolar</small></button>`;
+ if(tab==="home")body=`<button class="big" onclick="goOnline()">ONLINE OYNA<small>${onlStatus()}</small></button><div class="g2"><button onclick="go('bots')">🤖 Botlarla oyna</button><button onclick="goLan()">📶 Ağda oyna</button></div><div class="tg">${tile("👥","Arkadaşlar","friends")}${tile("🏆","Liderlik","board")}${tile("🛒","Mağaza","store")}${tile("✉️","Mesajlar","msgs",um)}${tile("🔔","Bildirimler","notifs",un)}${tile("🎁","Ücretsiz coin","ads")}${tile("👤","Profil","profile")}${`<button onclick="tutStart()"><span>🎓</span>Öğrenme oyunu</button>`}${tile("📖","Kurallar","rules")}${tile("⚙️","Ayarlar","settings")}</div>${PR.chips<500?`<button onclick="PR.chips+=3000;savePR();addNt('Çip yüklendi: +3000 🪙');lobby()">Çip yükle +3000</button>`:""}`;
+ else if(tab==="bots")body=`<p class="sm">Masanı kendin kur: oyun türünü ve bahsi seç, boş koltuklara botlar oturur. İnternet gerekmez.</p>${modeRow}<p class="sm">Bahis</p><div class="g3">${[0,100,500,1000,5000].map(b=>`<button class="${(LB.bet||0)===b?"p":""}" onclick="LB.bet=${b};lobby()">${b?b+" 🪙":"Bahissiz"}</button>`).join("")}</div><button class="big" onclick="playRoom(LB.bet||0)">Masayı kur ve başla<small>${T?"Eşli: sen ve karşındaki bot bir takım":"Tekli: herkes kendi için"}</small></button>`;
  else if(tab==="friends")body=`<h3>Arkadaşlar</h3>`+FR.map(f=>`<div class="li"><div><span class="dot${f[1]?"":" off"}"></span>${esc(f[0])} <small>${f[1]?"çevrim içi (bot)":"çevrim dışı (bot)"}</small></div><button ${f[1]?"":"disabled"} onclick="playRoom(100)">Davet et</button></div>`).join("")+`<p class="sm">Arkadaş kodun: <b>${esc(PR.code)}</b></p><p class="sm">Gerçek oyuncularla arkadaşlık ve çevrim içi masa henüz yok; şimdilik arkadaş listesi botlardan oluşuyor.</p>`;
  else if(tab==="board"){const rows=LBOTS.map(b=>({n:b[0],v:LB.lb==="chips"?b[1]:b[2],me:0})).concat([{n:PR.name,v:LB.lb==="chips"?PR.chips:st.w,me:1}]).sort((a,b)=>b.v-a.v);
   body=`<div class="g2"><button class="${LB.lb==="chips"?"p":""}" onclick="LB.lb='chips';lobby()">Çip</button><button class="${LB.lb==="wins"?"p":""}" onclick="LB.lb='wins';lobby()">Galibiyet</button></div>`+rows.map((r,i)=>`<div class="li${r.me?" me":""}"><span>${i+1}. ${esc(r.n)}${r.me?" (sen)":""}</span><b>${r.v}${LB.lb==="chips"?" 🪙":""}</b></div>`).join("")+`<p class="sm">Bu tablo yerel: diğer isimler örnek oyunculardır, gerçek çevrim içi sıralama değil.</p>`}
@@ -877,21 +898,18 @@ function lobby(){const o=$("hm");if(!o)return;const tab=LB.tab,T=LB.mode==="team
  else if(tab==="ads"){const left=adLeft();body=`<p>Reklam izleyerek <b>+500 🪙</b> kazan. Bugün kalan hakkın: <b>${left}/5</b></p>`+(LB.adRun?`<button class="big" disabled>Reklam oynatılıyor… ${LB.adRun}</button>`:`<button class="big" ${left<=0?"disabled":""} onclick="watchAd()">Reklam izle +500 🪙</button>`)+`<p class="sm">Gerçek reklam gösterilmiyor; bu sekme ödül akışının simülasyonudur. İzlemeler arasında 30 sn bekleme var.</p>`}
  else if(tab==="profile"){const own=Object.keys(PR.own.av).length+Object.keys(PR.own.th).length;const bd=[["İlk galibiyet",st.w>=1],["10 oyun",st.g>=10],["20.000 🪙",PR.chips>=20000],["Koleksiyoncu (4 eşya)",own>=4]];
   body=`<div style="text-align:center"><div class="pa xl" style="--ps:96px;margin:0 auto 6px;cursor:default;${paStyle(0)}">${esc(PR.av)}</div><button class="p" onclick="pickPhoto()">📷 Fotoğraf yükle</button>${PR.photo?'<button onclick="delPhoto()">Kaldır</button>':""}<p class="sm">Fotoğraf bu cihazda saklanır; çevrimiçi oyunda diğer oyunculara görünür.</p></div><div class="avg">${AVS.filter(a=>PR.own.av[a]).map(a=>`<button class="${PR.av===a?"p":""}" onclick="useIt('av','${a}')">${a}</button>`).join("")}</div><input value="${esc(PR.name)}" maxlength="14" onchange="PR.name=this.value.trim()||PR.name;savePR();lobby()"><div class="sg"><div><b>${st.g}</b>oyun</div><div><b>${st.w}</b>galibiyet</div><div><b>${st.b===null?"–":st.b}</b>en iyi ceza</div><div><b>${st.g?Math.round(st.t/st.g):"–"}</b>ort. ceza</div><div><b>${L.l}</b>seviye</div><div><b>${PR.chips}</b>çip</div></div><h3>Rozetler</h3>`+bd.map(b=>`<div class="li"><span>${b[1]?"✅":"🔒"} ${b[0]}</span></div>`).join("")}
- else if(tab==="online"){const st=ONL.st,ok=st==="ok",R=ONL.room,chip=ok?`<span style="color:#7be25a">● Bağlı</span>`:st==="try"?`<span style="color:#f0b429">● Bağlanılıyor…</span>`:`<span style="color:#ff7b6b">● Sunucuya bağlı değil</span>`;
-  const err=ONL.msg?`<p class="sm" style="color:#ffb3a8">${esc(ONL.msg)}</p>`:"";
-  if(!ok)body=`<div class="li"><div><b>Durum</b><small>${chip}</small></div></div><h3>Sunucu adresi</h3><div style="display:flex;gap:8px"><input id="srv" style="flex:1" placeholder="${OKEY_SRV}" value="${esc(ONL.url)}"><button onclick="onlConnect()">Bağlan</button></div>${err}${ONL.url!==OKEY_SRV?`<button onclick="onlCloud()">🌐 İnternet sunucusuna bağlan<small>Her yerden oynanır, aynı wifi gerekmez</small></button>`:""}<h3>Online masa</h3><button class="big" onclick="onlNeed()">Oda kur<small>Önce sunucuya bağlanman gerekir</small></button><button onclick="onlNeed()">Koda katıl</button>${ONL.auto?'<p class="sm">Bu sayfa Kanlı Okey sunucusundan açıldı, adres otomatik dolduruldu.</p>':'<p class="sm">İnternetteki Kanlı Okey sunucusunun adresi hazır yazılı: Bağlan düğmesine bas, internetin olan her yerden oynanır. Kendi bilgisayarındaki sunucuya bağlanmak için onun adresini yaz (örnek: ws://192.168.1.23:3000).</p>'}`;
-  else if(!R)body=`<div class="li"><div><b>Durum</b><small>${chip} · ${esc(PR.name)}</small></div><button onclick="onlClose();onlRefresh()">Bağlantıyı kes</button></div>${err}<h3>Online masa</h3><button class="big" onclick="onlCreate()">Oda kur<small>Arkadaşların oda koduyla katılsın</small></button>${onlLast()?`<button onclick="onlRejoin()">↩ Son masana dön (${esc(onlLast())})<small>Oyun sürüyorsa koltuğuna geri oturursun</small></button>`:""}<h3>Koda katıl</h3><div style="display:flex;gap:8px"><input id="rc" maxlength="4" style="flex:1;text-transform:uppercase;letter-spacing:6px;font-size:22px;text-align:center" placeholder="ABCD"><button class="p" onclick="onlJoin()">Katıl</button></div>`;
-  else body=`<div style="text-align:center"><small class="sm">Oda kodu</small><div style="font:900 64px Impact,system-ui;letter-spacing:12px;color:#f6d77a">${esc(R.code)}</div></div>${err}<h3>Arkadaşlarına gönder</h3>${(ONL.urls.length?ONL.urls:[]).map((u,i)=>`<div class="li"><div><b>${esc(u)}</b><small>Bu adresi tarayıcıda açsınlar, sonra kodu girsinler</small></div><button onclick="onlCopy(${i})">Kopyala</button><button class="p" onclick="onlShare(${i})">Paylaş</button></div>`).join("")||'<p class="sm">Adres alınamadı. Sunucu ekranında yazan adresi elle gönder.</p>'}<h3>Oyuncular (${R.players.length}/${R.max})</h3>${R.players.map(p=>`<div class="li${p.id===ONL.id?" me":""}"><div>${p.id===R.host?"👑 ":""}${esc(p.name)}${p.id===ONL.id?" <small>(sen)</small>":""}</div></div>`).join("")}<h3>Sohbet</h3><div id="chl" style="background:#0006;border:1px solid #c9a45a55;border-radius:10px;padding:8px;height:130px;overflow:auto;font-size:14px">${ONL.chat.map(c=>`<div><b>${esc(c[0])}:</b> ${esc(c[1])}</div>`).join("")}</div><div style="display:flex;gap:8px;margin-top:6px"><input id="cm" style="flex:1" placeholder="Mesaj yaz" onkeydown="if(event.key==='Enter')onlChat()"><button onclick="onlChat()">Gönder</button></div>${R.game?`<button class="big" disabled style="margin-top:10px">Bu masada oyun sürüyor<small>Oyun bitince yeni oyuna katılabilirsin</small></button>`:R.host===ONL.id?`<h3>Masa ayarı</h3><div class="g2"><button class="${ONL.gm==="team"?"":"p"}" onclick="ONL.gm='solo';onlRefresh()">Tekli</button><button class="${ONL.gm==="team"?"p":""}" onclick="ONL.gm='team';onlRefresh()">Eşli</button></div><div class="g2">${[0,100,500,1000].map(b=>`<button class="${(ONL.gb||0)===b?"p":""}" onclick="ONL.gb=${b};onlRefresh()">${b?"Bahis "+b+" 🪙":"Bahissiz"}</button>`).join("")}</div><button class="big" style="margin-top:10px" onclick="onlStart()">Oyunu başlat<small>${R.players.length<4?"Boş "+(4-R.players.length)+" koltuğa bot oturur":"Masa dolu"}${ONL.gm==="team"?" · odaya 2. giren senin eşin olur":""}</small></button>`:`<button class="big" disabled style="margin-top:10px">Oyunu başlat<small>Oda sahibinin başlatması bekleniyor</small></button>`}<button onclick="onlLeave()">Odadan ayrıl</button>`}
+ else if(tab==="online")body=onlOnlineView();
+ else if(tab==="lan")body=onlLanView();
+ else if(tab==="salon")body=onlSalonView();
  else if(tab==="rules")body=`<div class="sm" style="font-size:13px;line-height:1.55">${RULES_NEW}${RULES_HTML}</div>`;
  else if(tab==="settings"){body=`<div class="li"><span>Ses</span><button onclick="togSnd();lobby()">${mute?"Kapalı":"Açık"}</button></div><div class="li"><span>Masa rengi</span><button onclick="togTh();lobby()">${THN[th]}</button></div><div class="li"><span>Deneme botları <small>(ceza taşı atar, ihbar etmez)</small></span><button onclick="togDumb();lobby()">${DUMB?"Açık":"Kapalı"}</button></div><div class="li"><span>Günlük bonus</span><small>her gün +2000 🪙</small></div><button style="margin-top:10px" onclick="resetAll()">${LB.rst?"Emin misin? Tekrar dokun":"Verileri sıfırla"}</button><p class="sm">Çip, profil ve istatistikler yalnızca bu tarayıcıda saklanır.</p>`}
- const title={home:"",online:"Online oyna",play:"Oyna",rooms:"Lobiler",open:"Oda aç",friends:"Arkadaşlar",board:"Liderlik tabloları",store:"Mağaza",msgs:"Mesajlar",notifs:"Bildirimler",ads:"Ücretsiz coin",profile:"Profil",rules:"Kurallar",settings:"Ayarlar"}[tab]||"";
+ const title={home:"",online:"Online oyna",bots:"Botlarla oyna",lan:"Ağda oyna",salon:ONL.salon?ONL.salon.name:"Salon",friends:"Arkadaşlar",board:"Liderlik tabloları",store:"Mağaza",msgs:"Mesajlar",notifs:"Bildirimler",ads:"Ücretsiz coin",profile:"Profil",rules:"Kurallar",settings:"Ayarlar"}[tab]||"";
  if(matchMedia(WIDE).matches){o.classList.add("home2");o.innerHTML=subWide(title,body,back);return}
  o.innerHTML=`<div class="box lb hsb"><div class="hh"><span class="av" onclick="go('profile')" style="${PR.photo?`background:url(${PR.photo}) center/cover;font-size:0`:""}">${esc(PR.av)}</span><div class="hn"><b>${esc(PR.name)}</b><small>Seviye ${L.l}</small><div class="xp"><i style="width:${L.p}%"></i></div></div><span class="ch">🪙 ${PR.chips}</span></div>${tab!=="home"?`<button class="bk" onclick="go('${back}')">← Geri</button><h3>${title}</h3>`:""}${body}</div>`}
 {const d=new Date().toDateString();if(PR.day!==d){PR.day=d;PR.chips+=2000;savePR();addNt("Günlük bonus: +2000 🪙");setTimeout(()=>toast("Günlük bonus: +2000 🪙"),400)}}
 if(!PR.ms.length)addMs("Okey Masası","Kanlı Okey'e hoş geldin! Günlük bonus ve reklam ödülleriyle çip kazanabilirsin.");
 if(!PR.own.th[th])setTh(0);
-showHome();
-tutAsk();
+onlBoot();
 
 // ===== ONLINE MASA =====
 // Online oyunu SUNUCU yönetir: bu dosyadaki kural motoru sunucuda ekransız çalışır (ONLG.srv).
@@ -939,7 +957,7 @@ function onlPush(){if(!ONLG||!ONLG.host||!G||!G.p)return;ONLG.seq++;ONLG.seats.f
 function onlSendSt(s,turn,rej){const c=onlClone();if(!c)return;
  // gizli bilgi: başkalarının taşları ve deste (sırası gelene sadece en üstteki taş)
  c.p.forEach((p,k)=>{if(k!==s)p.rack=p.rack.map((t,i)=>({id:-1000-k*40-i,c:0,n:0,f:0,x:1}))});
- const L=c.deck.length;c.deck=c.deck.map((t,i)=>turn&&i===L-1?t:{id:-2000-i,c:0,n:0,f:0,x:1});delete c.flagBak;
+ delete c.fresh;const L=c.deck.length;c.deck=c.deck.map((t,i)=>turn&&i===L-1?t:{id:-2000-i,c:0,n:0,f:0,x:1});delete c.flagBak;
  gRot(c,s);onlTo(ONLG.seats[s].id,{k:"st",seq:turn?ONLG.wseq:ONLG.seq,turn,rej:!!rej,end:ONLG.end,seats:ONLG.seats,g:gEnc(c)})}
 function onlTiles(){if(ONLG.th===G.hand&&ONLG.tiles)return ONLG.tiles;const m=new Map(),add=t=>{if(t)m.set(t.id,{c:t.c,n:t.n,f:!!t.f})};
  G.deck.forEach(add);add(G.ind);G.p.forEach(p=>{p.rack.forEach(add);p.disc.forEach(add)});G.table.forEach(ml=>ml.tiles.forEach(add));ONLG.tiles=m;ONLG.th=G.hand;return m}
@@ -950,7 +968,7 @@ function onlBot(){if(!ONLG)return false;
  if(ONLG.force===k){ONLG.force=null;return false}
  onlTiles();const q=G.p[k];G.phase=(k===G.start&&q.turns===0&&q.rack.length===15)?"discardOnly":"draw";G.log="Sıra sende."+(G.bn||"");
  ONLG.wait=k;ONLG.rej=0;ONLG.wseq=++ONLG.seq;const sq=ONLG.wseq;onlSendSt(k,true);render();
- clearTimeout(ONLG.wt);ONLG.wt=setTimeout(()=>{if(ONLG&&ONLG.wait===k)onlAuto(k)},75000);
+ clearTimeout(ONLG.wt);ONLG.wt=setTimeout(()=>{if(ONLG&&ONLG.wait===k)onlAuto(k)},90000);
  return true}
 function onlAuto(k){if(!ONLG)return;clearTimeout(ONLG.wt);ONLG.wait=null;ONLG.force=k;G.phase="bot";if(!G.over)botTurn()}
 // Oyuncu turunu bitirdi: gönderdiği hamleleri sunucu kendi masasında aynı kurallarla tek tek oynatır
@@ -969,7 +987,7 @@ function onlReplay(s,acts){const M=G;let R;try{R=structuredClone(M);gRot(R,s)}ca
  try{for(const a of acts){if(ONLG.rend||G.over||!a||typeof a!=="object"){ok=false;break}if(!onlDo(a)){ok=false;break}}
   if(ok&&!ONLG.rend&&G.turn===0)ok=false}   // tur bitmeli: taş atılmış ya da el bitmiş olmalı
  catch(e){ok=false}
- const end=ONLG.rend,out=G;ONLG.replay=false;ONLG.rend=null;
+ const end=ONLG.rend,out=G;out.fresh=null;ONLG.replay=false;ONLG.rend=null;
  G=M;sel=sv.sel;pend=sv.pend;rep=sv.rep;render=sv.render;setTimeout=sv.setTimeout;NS.forEach((n,i)=>NAMES[i]=n);DS.forEach((n,i)=>DAT[i]=n);
  if(!ok)return null;gRot(out,4-s);return{g:out,end}}
 function onlFp(){const me=G.p[0];return JSON.stringify([me.rack.map(t=>t.id),pend.map(m=>m.tiles.map(t=>t.id)),G.table.map(m=>m.tiles.map(t=>t.id)),G.phase,G.turn,G.over,G.p.map(p=>p.disc.length+":"+p.pen),G.plog.length,!!ONLG.rend])}
@@ -1001,13 +1019,11 @@ function onlSrvGone(s,quit){const p=ONLG&&ONLG.seats[s];if(!p||p.bot)return;p.bo
 function onlSrvBack(s,id){const p=ONLG&&ONLG.seats[s];if(!p)return;p.id=id;if(p.bot&&p.away){p.bot=false;p.away=false;p.name=p.name0||p.name}onlSeats();
  onlTo(id,{k:"go",seats:ONLG.seats,mode:ONLG.mode,bet:ONLG.bet});onlSendSt(s,false);onlQ()}
 function onlSrvHumans(){return ONLG?ONLG.seats.filter(p=>!p.bot||p.away).length:0}
-function onlSrvAfterEnd(){const fin=G.hand>=8;setTimeout(()=>{if(ONLG&&G&&G.over)nextHand()},fin?30000:15000)}
+function onlSrvAfterEnd(){const fin=G.hand>=8;setTimeout(()=>{if(!ONLG||!G||!G.over)return;if(fin&&typeof __fin==="function")__fin();else nextHand()},fin?25000:15000)}
 
 // ================= OYUNCU TARAFI (telefon / tarayıcı) =================
-function onlStart(){const R=ONL.room;if(!R||R.host!==ONL.id)return;const mode=ONL.gm==="team"?"team":"solo",bet=ONL.gb||0;
- if(bet&&PR.chips<bet){toast("Bu bahis için yeterli çipin yok");return}onlSend({t:"start",mode,bet})}
 function onlGo(from,d){const me=(d.seats||[]).findIndex(p=>p.id===ONL.id);if(me<0)return;
- ONLG={host:false,hostId:from,me,seats:d.seats,mode:d.mode,bet:d.bet,seq:0,my:false,code:ONL.room?ONL.room.code:onlLast()};onlSeats();
+ ONLG={host:false,hostId:from,me,seats:d.seats,mode:d.mode,bet:d.bet,seq:0,my:false,code:d.table||(ONLG&&ONLG.code)||onlLast()};onlSeats();
  if(ONLG.code)onlLast(ONLG.code);const o=$("hm");if(o)o.remove();closeOv();toast("Online masa")}
 function onlSt(from,d){if(!ONLG||ONLG.host||from!==ONLG.hostId)return;
  let g;try{g=gDec(d.g)}catch(e){return}
@@ -1046,20 +1062,66 @@ function onlPendUndo(){if(!pend.length)return;const me=G.p[0];pend.forEach(x=>me
   if(G.phase==="play"||G.phase==="discardOnly"){sel=new Set([autoTile().id]);discard()}
   toast("Süren doldu: yaptığın işlemler iptal edildi, sistem taş attı.");SNAP=null};
 })();
-function onlMsg(from,d){if(!d||typeof d!=="object")return;if(d.k==="go")onlGo(from,d);else if(d.k==="st")onlSt(from,d)}
-function onlRoomChk(){if(!ONLG||ONLG.host)return;const R=ONL.room;if(R&&R.code===ONLG.code&&!R.game)onlEnd("Online oyun sona erdi.")}
+function onlMsg(from,d){if(!d||typeof d!=="object")return;if(d.k==="go")onlGo(from,d);else if(d.k==="st")onlSt(from,d);else if(d.k==="fin"&&ONLG){ONLG.fin=true;try{localStorage.removeItem("ok_room")}catch(e){}}}
 function onlEnd(msg){if(!ONLG)return;clearTimeout(ONLG.wt);clearInterval(ONLG.ri);ONLG=null;SEATP=null;NAMES0.forEach((n,i)=>NAMES[i]=n);DAT0.forEach((n,i)=>DAT[i]=n);
  if(G){G.left=true;G.over=true;G.bet=0}closeOv();closeRep();closeDet();const f=$("fn");if(f)f.remove();const l=$("lv");if(l)l.remove();
- showHome();go("online");if(msg)toast(msg)}
+ showHome();go(ONL.salon?"salon":ONL.kind==="lan"?"lan":"online");if(msg)toast(msg)}
 // Bağlantı koparsa: masayı açık tut, yeniden bağlanıp aynı koltuğa otur
 function onlLost(){if(!ONLG||ONLG.lost)return;ONLG.lost=Date.now();ONLG.my=false;toast("Bağlantı koptu, yeniden bağlanılıyor…");
  if(G&&G.turn===0&&!G.over){G.turn=1;G.phase="bot";render()}
  ONLG.ri=setInterval(()=>{if(!ONLG||!ONLG.lost)return;if(Date.now()-ONLG.lost>180000){onlEnd("Sunucuya yeniden bağlanılamadı, online oyun sona erdi.");return}if(ONL.st!=="ok"&&ONL.st!=="try")onlConnect()},4000);
  setTimeout(()=>{if(ONLG&&ONLG.lost&&ONL.st!=="try"&&ONL.st!=="ok")onlConnect()},800)}
-function onlOnHello(){if(ONLG&&ONLG.lost&&ONLG.code){clearInterval(ONLG.ri);ONLG.lost=0;onlSend({t:"join",code:ONLG.code})}}
-function onlRejoin(){const c=onlLast();if(c){ONL.msg="";onlSend({t:"join",code:c})}}
-function onlQuit(){const l=$("lv");if(l)l.remove();onlSend({t:"leave"});onlEnd("Online masadan ayrıldın.")}
+function onlOnHello(){if(ONLG&&ONLG.lost){clearInterval(ONLG.ri);ONLG.lost=0;onlSend({t:"resume"})}}
+function onlRejoin(){ONL.msg="";onlSend({t:"resume"})}
+function onlQuit(){const l=$("lv");if(l)l.remove();onlSend({t:"tleave"});try{localStorage.removeItem("ok_room")}catch(e){}onlEnd("Online masadan ayrıldın.")}
 function onlLeaveAsk(){const o=document.createElement("div");o.id="lv";o.className="ovl";o.style.zIndex=260;
  o.innerHTML=`<div class="box"><h2>Online masadan ayrılıyorsun</h2><p>Ayrılırsan yerine bot oynar ve bu oyuna geri dönemezsin. Masadaki diğer oyuncular oynamaya devam eder.</p><button onclick="onlQuit()">Ayrıl</button><button class="p" onclick="leaveCancel()">Masada kal</button></div>`;
  document.body.appendChild(o);o.onclick=e=>{if(e.target===o)leaveCancel()}}
+// ---- online ekranları ----
+const fmtC=n=>Number(n||0).toLocaleString("tr-TR");
+function onlStatus(){if(ONL.kind==="online"&&ONL.st==="ok"&&ONL.hi){const n=ONL.lobby?ONL.lobby.salons.filter(s=>!s.local).reduce((a,s)=>a+s.players,0):0;return "● Sunucuya bağlı"+(n?" · "+n+" oyuncu salonlarda":"")}
+ if(ONL.st==="try")return "● Bağlanılıyor…";return "● Bağlı değil — dokun, tekrar bağlan"}
+function onlConnBox(kind){const err=ONL.msg?`<p class="sm" style="color:#ffb3a8">${esc(ONL.msg)}</p>`:"";
+ const chip=ONL.st==="try"?'<span style="color:#f0b429">● Bağlanılıyor…</span>':'<span style="color:#ff7b6b">● Bağlı değil</span>';
+ return `<div class="li"><div><b>Durum</b><small>${chip}</small></div>${kind==="online"&&ONL.st!=="try"?'<button class="p" onclick="onlConnectTo(OKEY_SRV,\'online\')">Tekrar bağlan</button>':""}</div>${err}`}
+function onlOnlineView(){
+ if(ONL.kind!=="online"||ONL.st!=="ok"||!ONL.lobby)return onlConnBox("online")+'<p class="sm">Sunucuya bağlanamıyorsan Botlarla oyna ile çevrimdışı oynayabilirsin.</p>';
+ const L=ONL.lobby,rng=s=>s.max===null?fmtC(s.min)+"+ çip":fmtC(s.min)+" – "+fmtC(s.max)+" çip";
+ const why=s=>PR.chips<s.min?"En az "+fmtC(s.min)+" çip gerekir":s.max!==null&&PR.chips>s.max?"Çipin bu salon için fazla":"";
+ let h=`<h3>Salonlar</h3><p class="sm">Çipin: <b>${fmtC(PR.chips)} 🪙</b> · sadece çip aralığına uyan salonlara girebilirsin.</p>`;
+ h+=L.salons.filter(s=>!s.local).map(s=>{const w=why(s);return `<div class="li"><div><b>${esc(s.name)}</b><small>${rng(s)} · bahis ${s.bets.map(fmtC).join(" / ")} · ${s.players} oyuncu · ${s.tables} masa</small>${w?`<small style="color:#ffb3a8">${w}</small>`:""}</div><button class="p" ${w?"disabled":""} onclick="onlEnter('${s.id}')">Gir</button></div>`}).join("");
+ h+=`<h3>Özel odalar</h3><p class="sm">Özel odaya sadece oda başkanı ya da yardımcıları isteğini kabul ederse girebilirsin. Odalar oyuncu olmasa da açık kalır.</p>`;
+ const RL={owner:"👑 Başkan",helper:"⭐ Yardımcı",member:"Üye",pending:"İstek gönderildi",none:""};
+ h+=L.priv.length?L.priv.map(p=>`<div class="li"><div><b>${esc(p.name)}</b><small>Başkan: ${esc(p.owner)} · ${p.members} üye · ${p.tables} masa${RL[p.role]?" · "+RL[p.role]:""}${p.req?` · <b style="color:#f0b429">${p.req} yeni istek</b>`:""}</small></div>${p.role==="none"?`<button onclick="onlSend({t:'pask',room:'${p.id}'})">İstek gönder</button>`:p.role==="pending"?'<button disabled>Bekliyor</button>':`<button class="p" onclick="onlEnter('${p.id}')">Gir</button>`}</div>`).join(""):'<p class="sm">Henüz özel oda yok.</p>';
+ h+=`<div style="display:flex;gap:8px;margin-top:6px"><input id="pnm" maxlength="24" style="flex:1" placeholder="Yeni özel oda adı"><button class="p" onclick="onlPrivCreate()">Oda kur</button></div>`;
+ if(onlLast())h+=`<button style="margin-top:8px" onclick="onlRejoin()">↩ Son oyununa dön<small>Bağlantın koptuysa koltuğuna geri oturursun</small></button>`;
+ return h}
+function onlLanView(){
+ if(ONL.kind==="lan"&&ONL.st==="ok"&&ONL.salon)return onlSalonView();
+ const v=ONL.lan||"";
+ return `<p class="sm">Aynı wifi'deki bilgisayarda <b>SUNUCUYU-BASLAT.bat</b> çalışırken, o pencerede yazan adresi gir (örnek: <b>ws://192.168.1.23:3000</b>). İnternet gerekmez; masayı kendin kurup türünü ve bahsini seçersin.</p>
+ <div style="display:flex;gap:8px"><input id="lanu" style="flex:1" placeholder="ws://192.168.1.23:3000" value="${esc(v)}"><button class="p" onclick="onlLanGo()">Bağlan</button></div>${ONL.kind==="lan"?onlConnBox("lan"):""}`}
+function onlSalonView(){const S=ONL.salon;if(!S)return '<p class="sm">Salon yükleniyor…</p>';
+ const me=ONL.id,myT=S.tables.find(t=>t.seats.some(x=>x&&x.id===me));
+ let h=`<p class="sm">${S.priv?"Özel oda · başkan: "+esc(S.owner||""):S.local?"Yerel ağ masaları":(S.max===null?fmtC(S.min)+"+ çip":fmtC(S.min)+" – "+fmtC(S.max)+" çip")} · salonda ${S.viewers} kişi</p>`;
+ // özel oda yönetimi
+ if(S.priv&&(S.role==="owner"||S.role==="helper")){
+  h+=`<h3>Giriş istekleri</h3>`+((S.req||[]).length?S.req.map(r=>`<div class="li"><div>${esc(r.name)}</div><button class="p" onclick="onlPriv('pans',{k:'${r.k}',ok:true})">Kabul</button><button onclick="onlPriv('pans',{k:'${r.k}',ok:false})">Reddet</button></div>`).join(""):'<p class="sm">Bekleyen istek yok.</p>');
+  h+=`<h3>Üyeler</h3>`+((S.members||[]).length?S.members.map(m=>`<div class="li"><div>${m.helper?"⭐ ":""}${esc(m.name)}<small>${m.helper?"Yardımcı":"Üye"}</small></div>${S.role==="owner"?`<button onclick="onlPriv('phelp',{k:'${m.k}',on:${!m.helper}})">${m.helper?"Yardımcılığı al":"Yardımcı yap"}</button>`:""}${S.role==="owner"||!m.helper?`<button onclick="onlPriv('prem',{k:'${m.k}'})">Çıkar</button>`:""}</div>`).join(""):'<p class="sm">Henüz üye yok.</p>');
+  if(S.role==="owner")h+=`<button style="margin-top:6px" onclick="if(LB.pdel===S.id){onlPriv('pdel');LB.pdel=null}else{LB.pdel=S.id;lobby()}">${LB.pdel===S.id?"Emin misin? Oda tamamen silinir — tekrar dokun":"Odayı sil"}</button>`.replace(/S\.id/g,"'"+S.id+"'");
+ }
+ // masa kur
+ const T=LB.tmode==="team",bets=S.bets,tb=bets.includes(LB.tbet)?LB.tbet:bets[0];
+ h+=`<h3>Masa kur</h3><div class="g2"><button class="${T?"":"p"}" onclick="LB.tmode='solo';lobby()">Tekli</button><button class="${T?"p":""}" onclick="LB.tmode='team';lobby()">Eşli</button></div>`+(bets.length>1?`<div class="g3">${bets.map(b=>`<button class="${tb===b?"p":""}" onclick="LB.tbet=${b};lobby()">${b?fmtC(b)+" 🪙":"Bahissiz"}</button>`).join("")}</div>`:`<p class="sm">Bu salonda bahis: <b>${fmtC(bets[0])} 🪙</b></p>`)+`<button class="big" ${myT&&myT.started?"disabled":""} onclick="onlCreateTable()">Yeni masa kur<small>Masayı sen yönetirsin: oyuncuları çıkarabilir, oyunu başlatırsın</small></button>`;
+ // masalar
+ h+=`<h3>Masalar (${S.tables.length})</h3>`;
+ if(!S.tables.length)h+='<p class="sm">Henüz masa yok. İlk masayı sen kur.</p>';
+ S.tables.forEach(t=>{const own=t.owner===me,mine=t.seats.some(x=>x&&x.id===me);
+  h+=`<div style="border:1px solid #c9a45a66;border-radius:10px;padding:8px;margin:8px 0;background:#0003"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><b>Masa ${esc(t.id)}</b><small>${t.mode==="team"?"Eşli (1+3 / 2+4)":"Tekli"} · ${t.bet?"bahis "+fmtC(t.bet)+" 🪙":"bahissiz"}${t.started?' · <b style="color:#7be25a">oyun sürüyor</b>':""}</small></div><div class="g2" style="margin-top:6px">`+
+  t.seats.map((x,i)=>{const lab=(i+1)+". koltuk";
+   if(!x)return `<button ${t.started?"disabled":""} onclick="onlSit('${t.id}',${i})">${lab}<small>${t.started?"boş":"Otur"}</small></button>`;
+   if(x.bot&&!x.id&&!x.away)return `<button disabled>${lab}<small>${esc(x.name||"Bot")}</small></button>`;
+   return `<div class="li" style="margin:0"><div>${esc(x.av||"🙂")} ${esc(x.name)}${x.id===t.owner?" 👑":""}${x.id===me?" <small>(sen)</small>":""}<small>${lab}${x.away?" · bağlantı yok":""}</small></div>${own&&x.id!==me?`<button onclick="onlKick('${t.id}',${i})">Çıkar</button>`:""}</div>`}).join("")+`</div>`+
+  (mine&&!t.started?`<div class="g2" style="margin-top:6px">${own?`<button class="p" onclick="onlBegin()">Oyunu başlat<small>Boş koltuklara bot oturur</small></button>`:'<button disabled>Masa sahibi başlatacak</button>'}<button onclick="onlStand()">Masadan kalk</button></div>`:"")+`</div>`});
+ return h}
 </script></body></html>

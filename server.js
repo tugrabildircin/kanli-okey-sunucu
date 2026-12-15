@@ -1,18 +1,71 @@
-// Kanlı Okey – yerel ağ sunucusu (bağımlılık yok, Node.js 14+)
+// Kanlı Okey – oyun sunucusu (bağımlılık yok, Node.js 18+)
 // Kullanım:  node server.js [port]      (varsayılan 3000)
+// İnternette (Render) ve yerel ağda (bilgisayarda) aynı dosya çalışır.
+// Salonlar, masalar ve özel odalar burada; oyunun kendisini Kanli_Okey.html içindeki kural motoru yönetir.
 const http = require("http"), fs = require("fs"), path = require("path"), os = require("os"), crypto = require("crypto"), vm = require("vm");
 const PORT = +process.argv[2] || +process.env.PORT || 3000;
-// Render gibi bulut servislerinde dışarıdan görünen adres (ör. https://kanli-okey.onrender.com)
 const PUBLIC_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || "").replace(/\/+$/, "");
 const HTML = process.env.OKEY_HTML || path.join(__dirname, "Kanli_Okey.html");
 const GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
-const MAXP = 4, MAXMSG = 2 * 1024 * 1024; // online masada tüm oyun durumu tek mesajla gider
-const rooms = new Map(), clients = new Set();
+const MAXMSG = 2 * 1024 * 1024;
+const clients = new Set();
 let nextId = 1;
+
+// ===== SALONLAR =====
+// min/max: salona girebilmek için gereken çip aralığı (max null = üst sınır yok); bets: masa bahis seçenekleri
+const SALONS = [
+  { id: "bavul", name: "Bavullar", min: 0, max: 5000, bets: [100] },
+  { id: "amator", name: "Amatörler", min: 2000, max: 25000, bets: [500] },
+  { id: "usta", name: "Ustalar", min: 10000, max: 100000, bets: [1000] },
+  { id: "uzman", name: "Uzmanlar", min: 50000, max: 500000, bets: [5000] },
+  { id: "pro", name: "Profesyoneller", min: 250000, max: null, bets: [10000, 25000, 50000] },
+  { id: "yerel", name: "Yerel masa", min: 0, max: null, bets: [0, 100, 500, 1000], local: true }
+];
+const PRIV_BETS = [0, 100, 500, 1000, 5000];
+const live = new Map(); // salon id -> { tables: Map, viewers: Set }
+function L_(id) { if (!live.has(id)) live.set(id, { tables: new Map(), viewers: new Set() }); return live.get(id); }
+
+// ===== ÖZEL ODALAR (kalıcı) =====
+// GITHUB_TOKEN tanımlıysa depo içindeki "veri" dalına ozel-odalar.json olarak yazılır; yoksa yanındaki dosyaya.
+let PRIV = {}; // id -> { id, name, owner, ownerName, helpers:{tok:name}, members:{tok:name}, req:{tok:{name,t}}, created }
+const GH = { token: process.env.GITHUB_TOKEN || "", repo: process.env.GITHUB_REPO || "tugrabildircin/kanli-okey-sunucu", branch: process.env.GITHUB_BRANCH || "veri", file: "ozel-odalar.json", sha: null };
+const LOCALFILE = path.join(__dirname, "ozel-odalar.json");
+async function gh(method, p, body) {
+  const r = await fetch((process.env.GITHUB_API || "https://api.github.com") + "/repos/" + GH.repo + p, { method, headers: { Authorization: "Bearer " + GH.token, Accept: "application/vnd.github+json", "User-Agent": "kanli-okey-sunucu", "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({})); return { ok: r.ok, status: r.status, j };
+}
+async function loadPriv() {
+  try {
+    if (GH.token) {
+      const r = await gh("GET", `/contents/${GH.file}?ref=${GH.branch}`);
+      if (r.ok) { GH.sha = r.j.sha; PRIV = JSON.parse(Buffer.from(r.j.content, "base64").toString("utf8")) || {}; console.log("Özel odalar GitHub'dan yüklendi:", Object.keys(PRIV).length); return; }
+      console.log("GitHub'da özel oda kaydı yok (" + r.status + "), yeni oluşturulacak.");
+    } else if (fs.existsSync(LOCALFILE)) { PRIV = JSON.parse(fs.readFileSync(LOCALFILE, "utf8")) || {}; console.log("Özel odalar dosyadan yüklendi:", Object.keys(PRIV).length); }
+  } catch (e) { console.error("Özel odalar yüklenemedi:", e.message); }
+}
+let saveT = null;
+function savePriv() { clearTimeout(saveT); saveT = setTimeout(doSave, 3000); }
+async function doSave() {
+  const txt = JSON.stringify(PRIV);
+  if (!GH.token) { try { fs.writeFileSync(LOCALFILE, txt); } catch (e) {} return; }
+  try {
+    let r = await gh("PUT", `/contents/${GH.file}`, { message: "Özel odalar güncellendi", content: Buffer.from(txt).toString("base64"), branch: GH.branch, sha: GH.sha || undefined });
+    if (r.status === 404 || r.status === 422) { // dal yoksa main'den oluştur, sonra tekrar dene
+      const m = await gh("GET", "/git/ref/heads/main");
+      if (m.ok) await gh("POST", "/git/refs", { ref: "refs/heads/" + GH.branch, sha: m.j.object.sha });
+      const f = await gh("GET", `/contents/${GH.file}?ref=${GH.branch}`); GH.sha = f.ok ? f.j.sha : null;
+      r = await gh("PUT", `/contents/${GH.file}`, { message: "Özel odalar güncellendi", content: Buffer.from(txt).toString("base64"), branch: GH.branch, sha: GH.sha || undefined });
+    }
+    if (r.status === 409) { const f = await gh("GET", `/contents/${GH.file}?ref=${GH.branch}`); GH.sha = f.ok ? f.j.sha : null; return savePriv(); }
+    if (r.ok) GH.sha = r.j.content && r.j.content.sha; else console.error("Özel odalar kaydedilemedi:", r.status, r.j && r.j.message);
+  } catch (e) { console.error("Özel odalar kaydedilemedi:", e.message); }
+}
+function role(p, tok) { if (!p || !tok) return "none"; if (p.owner === tok) return "owner"; if (p.helpers[tok]) return "helper"; if (p.members[tok]) return "member"; if (p.req[tok]) return "pending"; return "none"; }
+function salonInfo(id) { const s = SALONS.find(x => x.id === id); if (s) return { ...s, priv: false }; const p = PRIV[id]; return p ? { id, name: p.name, min: 0, max: null, bets: PRIV_BETS, priv: true } : null; }
 
 const server = http.createServer((req, res) => {
   const u = req.url.split("?")[0];
-  if (u === "/health") { res.writeHead(200, { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" }); return res.end(JSON.stringify({ ok: true, kanli: 1, rooms: rooms.size, clients: clients.size, urls: PUBLIC_URL ? [PUBLIC_URL] : lanIps().map(ip => "http://" + ip + ":" + PORT) })); }
+  if (u === "/health") { res.writeHead(200, { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" }); return res.end(JSON.stringify({ ok: true, kanli: 2, clients: clients.size, priv: Object.keys(PRIV).length, store: GH.token ? "github" : "dosya", urls: PUBLIC_URL ? [PUBLIC_URL] : lanIps().map(ip => "http://" + ip + ":" + PORT) })); }
   if (u === "/" || u === "/index.html" || u === "/Kanli_Okey.html") {
     fs.readFile(HTML, (e, d) => {
       if (e) { res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" }); return res.end("Kanli_Okey.html bulunamadı: " + HTML); }
@@ -28,7 +81,7 @@ server.on("upgrade", (req, sock) => {
   if (String(req.headers.upgrade || "").toLowerCase() !== "websocket" || !key) { sock.destroy(); return; }
   sock.write("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: " +
     crypto.createHash("sha1").update(key + GUID).digest("base64") + "\r\n\r\n");
-  const c = { sock, buf: Buffer.alloc(0), frag: [], id: "p" + nextId++, name: "Oyuncu", room: null, alive: true };
+  const c = { sock, buf: Buffer.alloc(0), frag: [], id: "p" + nextId++, name: "Oyuncu", av: "🙂", tok: "", chips: 0, salon: null, table: null, alive: true };
   clients.add(c);
   sock.on("data", d => { c.buf = Buffer.concat([c.buf, d]); try { parse(c); } catch (e) { sock.destroy(); } });
   sock.on("close", () => drop(c));
@@ -70,26 +123,209 @@ function parse(c) {
 }
 
 function lanIps() { const o = []; Object.values(os.networkInterfaces()).forEach(a => (a || []).forEach(i => { if (i.family === "IPv4" && !i.internal) o.push(i.address); })); return o; }
-const L = "ABCDEFGHJKLMNPRSTUVYZ";
-function newCode() { for (let k = 0; k < 200; k++) { let s = ""; for (let i = 0; i < 4; i++) s += L[Math.random() * L.length | 0]; if (!rooms.has(s)) return s; } return null; }
-function pub(r) { return { t: "room", code: r.code, host: r.host, game: !!(r.game && !r.game.dead), players: r.players.map(p => ({ id: p.id, name: p.name, av: p.av || "" })), max: MAXP }; }
-function bcast(r, o, except) { r.players.forEach(p => { if (p !== except) send(p, o); }); }
-function leave(c, quit) {
-  const r = c.room; if (!r) return; c.room = null;
-  r.players = r.players.filter(p => p !== c);
-  // oyundaki koltuğu: çıktıysa kalıcı bot, bağlantısı koptuysa geri dönene kadar bot oynar
-  if (r.game && !r.game.dead) {
-    const s = gameSeat(r, c.id);
-    if (s >= 0) { if (quit) r.game.toks[s] = null; gameCall(r, `onlSrvGone(${s},${!!quit})`); if (!r.game.toks.some(t => t)) endGame(r); }
-  }
-  if (!r.players.length) {
-    if (r.game && !r.game.dead) { clearTimeout(r.kill); r.kill = setTimeout(() => { if (!r.players.length) { endGame(r); rooms.delete(r.code); } }, 5 * 60e3); return; }
-    rooms.delete(r.code); return;
-  }
-  if (r.host === c.id) r.host = r.players[0].id;
-  bcast(r, pub(r));
+function rid(n) { const A = "ABCDEFGHJKLMNPRSTUVYZ23456789"; let s = ""; for (let i = 0; i < n; i++) s += A[Math.random() * A.length | 0]; return s; }
+const clean = (x, n) => String(x || "").replace(/[\u0000-\u001f<>"'&\\]/g, "").trim().slice(0, n);
+function byTok(tok) { for (const c of clients) if (c.tok && c.tok === tok) return c; return null; }
+function info(c, x) { send(c, { t: "info", x }); }
+function err(c, x) { send(c, { t: "err", x }); }
+
+// ===== LOBİ / SALON GÖRÜNÜMLERİ =====
+function lobbyFor(c) {
+  const salons = SALONS.map(s => { const l = L_(s.id); let pl = 0; l.tables.forEach(t => t.seats.forEach(x => { if (x) pl++; })); return { ...s, tables: l.tables.size, players: pl + l.viewers.size }; });
+  const priv = Object.values(PRIV).map(p => { const l = L_(p.id); return { id: p.id, name: p.name, owner: p.ownerName, members: Object.keys(p.members).length + Object.keys(p.helpers).length + 1, role: role(p, c.tok), tables: l.tables.size, req: (role(p, c.tok) === "owner" || role(p, c.tok) === "helper") ? Object.keys(p.req).length : 0 }; })
+    .sort((a, b) => (b.role !== "none") - (a.role !== "none") || a.name.localeCompare(b.name, "tr"));
+  return { t: "lobby", salons, priv };
 }
-function drop(c) { clients.delete(c); leave(c, false); }
+let lobT = null;
+function lobbyAll() { if (lobT) return; lobT = setTimeout(() => { lobT = null; clients.forEach(c => { if (c.hello && !c.table) send(c, lobbyFor(c)); }); }, 300); }
+function tablePub(t) { return { id: t.id, owner: t.owner, mode: t.mode, bet: t.bet, started: !!(t.game && !t.game.dead), seats: t.seats.map((x, i) => x ? { id: x.id, name: x.name, av: x.av, away: !x.id, bot: x.bot || false } : (t.game && !t.game.dead ? { bot: true, name: "Bot 🤖" } : null)) }; }
+function salonFor(c, id) {
+  const s = salonInfo(id); if (!s) return null; const l = L_(id);
+  const o = { t: "salon", s: { id, name: s.name, min: s.min, max: s.max, bets: s.bets, priv: s.priv, local: !!s.local, tables: [...l.tables.values()].map(tablePub), viewers: l.viewers.size } };
+  if (s.priv) {
+    const p = PRIV[id], r = role(p, c.tok); o.s.role = r; o.s.owner = p.ownerName;
+    if (r === "owner" || r === "helper") { o.s.req = Object.entries(p.req).map(([k, v]) => ({ k: k.slice(0, 8), name: v.name })); o.s.members = Object.entries(p.helpers).map(([k, n]) => ({ k: k.slice(0, 8), name: n, helper: true })).concat(Object.entries(p.members).map(([k, n]) => ({ k: k.slice(0, 8), name: n }))); }
+  }
+  return o;
+}
+const salT = new Map();
+function salonAll(id) { if (salT.has(id)) return; salT.set(id, setTimeout(() => { salT.delete(id); L_(id).viewers.forEach(c => send(c, salonFor(c, id))); lobbyAll(); }, 150)); }
+function canEnter(c, id) {
+  const s = salonInfo(id); if (!s) return "Böyle bir salon yok.";
+  if (s.priv) { const r = role(PRIV[id], c.tok); return r === "owner" || r === "helper" || r === "member" ? null : "Bu özel odaya girmek için istek göndermelisin."; }
+  if (c.chips < s.min) return `${s.name} için en az ${s.min.toLocaleString("tr-TR")} çip gerekiyor.`;
+  if (s.max !== null && c.chips > s.max) return `${s.name} en çok ${s.max.toLocaleString("tr-TR")} çipli oyuncular için. Daha üst bir salona geç.`;
+  return null;
+}
+function enter(c, id) {
+  const why = canEnter(c, id); if (why) return err(c, why);
+  if (c.salon && c.salon !== id) exitSalon(c);
+  c.salon = id; L_(id).viewers.add(c); send(c, salonFor(c, id)); salonAll(id);
+}
+function exitSalon(c) { if (!c.salon) return; standUp(c, true); L_(c.salon).viewers.delete(c); salonAll(c.salon); c.salon = null; }
+
+// ===== MASALAR =====
+function tableOf(c) { if (!c.salon || !c.table) return null; return L_(c.salon).tables.get(c.table) || null; }
+function seatOf(t, c) { return t.seats.findIndex(x => x && x.id === c.id); }
+function createTable(c, m) {
+  const s = salonInfo(c.salon); if (!s) return err(c, "Önce bir salona gir.");
+  const bet = s.bets.includes(+m.bet) ? +m.bet : s.bets[0], mode = m.mode === "team" ? "team" : "solo";
+  if (bet && c.chips < bet) return err(c, "Bu bahis için yeterli çipin yok.");
+  standUp(c, true);
+  const t = { id: rid(4), sid: c.salon, owner: c.id, ownerTok: c.tok, mode, bet, seats: [null, null, null, null], game: null, toks: [null, null, null, null] };
+  L_(c.salon).tables.set(t.id, t);
+  sit(c, { table: t.id, seat: 0 });
+}
+function sit(c, m) {
+  const t = c.salon && L_(c.salon).tables.get(m.table); if (!t) return err(c, "Masa bulunamadı.");
+  const i = +m.seat; if (!(i >= 0 && i < 4)) return;
+  if (t.game && !t.game.dead) return err(c, "Bu masada oyun sürüyor.");
+  if (t.seats[i]) return err(c, "Bu koltuk dolu.");
+  if (t.bet && c.chips < t.bet) return err(c, "Bu masanın bahsi için yeterli çipin yok.");
+  if (c.table && c.table !== t.id) standUp(c, true);
+  const cur = seatOf(t, c); if (cur >= 0) t.seats[cur] = null;
+  t.seats[i] = { id: c.id, tok: c.tok, name: c.name, av: c.av }; c.table = t.id;
+  if (!t.seats.some(x => x && x.id === t.owner)) { t.owner = c.id; t.ownerTok = c.tok; }
+  salonAll(t.sid);
+}
+// masadan kalk; quit=false ise oyun sürüyorsa koltuk geri dönebilmek için saklanır
+function standUp(c, quit) {
+  const t = tableOf(c); c.table = null; if (!t) return;
+  const i = seatOf(t, c); if (i < 0) return;
+  if (t.game && !t.game.dead) {
+    if (quit) { t.toks[i] = null; t.seats[i] = null; } else { t.seats[i].id = null; }
+    gameCall(t, `onlSrvGone(${i},${!!quit})`);
+    if (!t.toks.some(x => x)) closeTable(t);
+  } else {
+    t.seats[i] = null;
+    if (!t.seats.some(x => x)) { L_(t.sid).tables.delete(t.id); }
+    else if (t.owner === c.id) { const n = t.seats.find(x => x); t.owner = n.id; t.ownerTok = n.tok; }
+  }
+  salonAll(t.sid);
+}
+function kick(c, m) {
+  const t = tableOf(c) || (c.salon && L_(c.salon).tables.get(m.table)); if (!t) return;
+  if (t.owner !== c.id) return err(c, "Sadece masayı kuran oyuncu birini masadan çıkarabilir.");
+  const i = +m.seat, x = t.seats[i]; if (!x || x.id === c.id) return;
+  const v = x.id && [...clients].find(k => k.id === x.id);
+  if (v) { send(v, { t: "kicked", x: "Masa sahibi seni masadan çıkardı." }); standUp(v, true); }
+  else { t.seats[i] = null; if (t.game && !t.game.dead) { t.toks[i] = null; gameCall(t, `onlSrvGone(${i},true)`); if (!t.toks.some(y => y)) closeTable(t); } }
+  salonAll(t.sid);
+}
+function closeTable(t) { if (t.game) { t.game.dead = true; t.game = null; } L_(t.sid).tables.delete(t.id); salonAll(t.sid); }
+function startTable(c) {
+  const t = tableOf(c); if (!t) return err(c, "Önce bir masaya otur.");
+  if (t.owner !== c.id) return err(c, "Oyunu masayı kuran oyuncu başlatır.");
+  if (t.game && !t.game.dead) return;
+  const bots = ["Hasan", "Ayşe", "Mehmet"], BAV = { Hasan: "🦊", "Ayşe": "👑", Mehmet: "🐯" }; let bi = 0;
+  const seats = t.seats.map(x => { if (x) return { id: x.id, name: x.name, av: x.av || "🙂", bot: false }; const bn = bots[bi++]; return { id: null, name: bn + " 🤖", bn, av: BAV[bn], bot: true }; });
+  t.toks = t.seats.map(x => x ? (x.tok || "x" + x.id) : null);
+  try { t.game = newGame(seats, t.toks, t.mode, t.bet); } catch (e) { console.error("oyun başlatılamadı:", e && e.stack || e); t.game = null; return err(c, "Oyun başlatılamadı."); }
+  t.game.onFin = () => finishTable(t);
+  seats.forEach(s => { const p = s.id && [...clients].find(k => k.id === s.id); if (p) send(p, { t: "msg", from: "srv", data: { k: "go", seats, mode: t.mode, bet: t.bet, table: t.id, salon: t.sid } }); });
+  salonAll(t.sid);
+}
+// 9 el bitti: oyun kapanır, oyuncular masada kalır; masa sahibi yeniden başlatabilir
+function finishTable(t) {
+  if (t.game) { t.game.dead = true; t.game = null; }
+  t.seats = t.seats.map(x => x && x.id ? x : null);
+  if (!t.seats.some(x => x)) { L_(t.sid).tables.delete(t.id); }
+  else if (!t.seats.some(x => x && x.id === t.owner)) { const n = t.seats.find(x => x); t.owner = n.id; t.ownerTok = n.tok; }
+  t.seats.forEach(x => { const p = x && [...clients].find(k => k.id === x.id); if (p) send(p, { t: "msg", from: "srv", data: { k: "fin" } }); });
+  salonAll(t.sid);
+}
+// bağlantısı kopup dönen oyuncu: oyun sürüyorsa koltuğuna geri oturt
+function resume(c) {
+  if (!c.tok) return send(c, { t: "nogame" });
+  for (const [sid, l] of live) for (const t of l.tables.values()) {
+    if (!t.game || t.game.dead) continue;
+    const i = t.toks.indexOf(c.tok); if (i < 0) continue;
+    const old = t.seats[i] && t.seats[i].id && [...clients].find(k => k.id === t.seats[i].id && k !== c);
+    if (old) { old.table = null; old.salon = null; try { old.sock.destroy(); } catch (e) {} }
+    if (c.salon && c.salon !== sid) exitSalon(c);
+    c.salon = sid; l.viewers.add(c); c.table = t.id;
+    t.seats[i] = { id: c.id, tok: c.tok, name: c.name, av: c.av };
+    gameCall(t, `onlSrvBack(${i},${JSON.stringify(c.id)})`); salonAll(sid); return;
+  }
+  send(c, { t: "nogame" });
+}
+
+// ===== ÖZEL ODA İŞLEMLERİ =====
+function privCreate(c, m) {
+  if (!c.tok) return;
+  const name = clean(m.name, 24); if (name.length < 3) return err(c, "Oda adı en az 3 harf olmalı.");
+  if (Object.values(PRIV).filter(p => p.owner === c.tok).length >= 3) return err(c, "En fazla 3 özel odan olabilir.");
+  if (Object.values(PRIV).some(p => p.name.toLocaleLowerCase("tr") === name.toLocaleLowerCase("tr"))) return err(c, "Bu isimde bir oda zaten var.");
+  const id = "o" + rid(6); PRIV[id] = { id, name, owner: c.tok, ownerName: c.name, helpers: {}, members: {}, req: {}, created: Date.now() };
+  savePriv(); lobbyAll(); enter(c, id); info(c, `"${name}" odası kuruldu. Başkanı sensin.`);
+}
+function privAsk(c, m) {
+  const p = PRIV[m.room]; if (!p || !c.tok) return;
+  const r = role(p, c.tok); if (r !== "none") return r === "pending" ? info(c, "İsteğin zaten gönderildi.") : enter(c, p.id);
+  if (Object.keys(p.req).length >= 50) return err(c, "Bu odada bekleyen çok fazla istek var, sonra tekrar dene.");
+  p.req[c.tok] = { name: c.name, t: Date.now() }; savePriv(); info(c, "İsteğin gönderildi. Oda başkanı ya da yardımcıları kabul edince girebilirsin.");
+  clients.forEach(k => { const rr = role(p, k.tok); if (rr === "owner" || rr === "helper") info(k, `${c.name}, "${p.name}" odasına girmek istiyor.`); });
+  lobbyAll(); salonAll(p.id);
+}
+const findTok = (o, k) => Object.keys(o).find(x => x.slice(0, 8) === k);
+function privAnswer(c, m) {
+  const p = PRIV[m.room]; if (!p) return; const r = role(p, c.tok); if (r !== "owner" && r !== "helper") return err(c, "Bu işlem için yetkin yok.");
+  const tk = findTok(p.req, m.k); if (!tk) return; const nm = p.req[tk].name; delete p.req[tk];
+  if (m.ok) p.members[tk] = nm;
+  savePriv(); const u = byTok(tk); if (u) { info(u, m.ok ? `"${p.name}" odasına kabul edildin.` : `"${p.name}" odasına giriş isteğin reddedildi.`); send(u, lobbyFor(u)); }
+  salonAll(p.id); lobbyAll();
+}
+function privHelper(c, m) {
+  const p = PRIV[m.room]; if (!p || p.owner !== c.tok) return err(c, "Yardımcıları sadece oda başkanı belirler.");
+  const th = findTok(p.helpers, m.k), tm = findTok(p.members, m.k);
+  if (m.on && tm) { p.helpers[tm] = p.members[tm]; delete p.members[tm]; }
+  if (!m.on && th) { p.members[th] = p.helpers[th]; delete p.helpers[th]; }
+  savePriv(); salonAll(p.id);
+}
+function privRemove(c, m) {
+  const p = PRIV[m.room]; if (!p) return; const r = role(p, c.tok); if (r !== "owner" && r !== "helper") return;
+  const th = findTok(p.helpers, m.k), tm = findTok(p.members, m.k);
+  if (th && r !== "owner") return err(c, "Yardımcıyı sadece oda başkanı çıkarabilir.");
+  const tk = th || tm; if (!tk) return; delete p.helpers[tk]; delete p.members[tk];
+  savePriv(); const u = byTok(tk); if (u) { if (u.salon === p.id) { exitSalon(u); send(u, { t: "kicked", x: `"${p.name}" odasından çıkarıldın.` }); } send(u, lobbyFor(u)); }
+  salonAll(p.id); lobbyAll();
+}
+function privDelete(c, m) {
+  const p = PRIV[m.room]; if (!p || p.owner !== c.tok) return;
+  const l = L_(p.id); l.tables.forEach(t => closeTable(t)); l.viewers.forEach(v => { v.salon = null; v.table = null; send(v, { t: "kicked", x: `"${p.name}" odası kapatıldı.` }); });
+  live.delete(p.id); delete PRIV[p.id]; savePriv(); lobbyAll();
+}
+
+function drop(c) { clients.delete(c); if (c.salon) { standUp(c, false); L_(c.salon).viewers.delete(c); salonAll(c.salon); } }
+
+function handle(c, m) {
+  switch (m.t) {
+    case "hello":
+      c.name = clean(m.name, 20) || "Oyuncu"; c.av = clean(m.av, 8) || "🙂"; c.tok = String(m.tok || "").replace(/[^a-z0-9]/gi, "").slice(0, 40); c.chips = Math.max(0, +m.chips || 0); c.hello = true;
+      send(c, { t: "hi", id: c.id, name: c.name }); send(c, lobbyFor(c)); break;
+    case "chips": c.chips = Math.max(0, +m.v || 0); break;
+    case "lobby": send(c, lobbyFor(c)); break;
+    case "enter": enter(c, String(m.salon || "")); break;
+    case "exit": exitSalon(c); send(c, lobbyFor(c)); break;
+    case "tcreate": createTable(c, m); break;
+    case "sit": sit(c, m); break;
+    case "stand": standUp(c, true); break;
+    case "kick": kick(c, m); break;
+    case "tstart": startTable(c); break;
+    case "tleave": standUp(c, true); break;
+    case "resume": resume(c); break;
+    case "pcreate": privCreate(c, m); break;
+    case "pask": privAsk(c, m); break;
+    case "pans": privAnswer(c, m); break;
+    case "phelp": privHelper(c, m); break;
+    case "prem": privRemove(c, m); break;
+    case "pdel": privDelete(c, m); break;
+    case "msg": // oyun hamleleri: sunucudaki oyun motoruna
+      if (m.to === "srv") { const t = tableOf(c); if (t && t.game && !t.game.dead) { t.game.ctx.__in = JSON.stringify(m.data || null); gameCall(t, `onlMv(${JSON.stringify(c.id)},JSON.parse(__in))`); } }
+      break;
+    case "ping": send(c, { t: "pong" }); break;
+  }
+}
 
 // ===== ONLINE OYUN MOTORU =====
 // Kanli_Okey.html içindeki kural motoru her oyun için ayrı, ekransız bir ortamda çalışır.
@@ -114,8 +350,8 @@ function fakeEl() {
     offsetWidth: 0, offsetHeight: 0, clientWidth: 0, clientHeight: 0, scrollTop: 0, scrollHeight: 0 };
   return new Proxy(t, { get: (o, k) => k in o ? o[k] : (["firstChild", "lastChild", "nextSibling", "previousSibling", "parentElement"].includes(k) ? fakeEl() : undefined), set: (o, k, v) => { o[k] = v; return true; } });
 }
-function newGame(r, seats, toks, mode, bet) {
-  const g = { dead: false, toks };
+function newGame(seats, toks, mode, bet) {
+  const g = { dead: false, toks, onFin: null };
   const T = (fn, ms) => setTimeout(() => { if (g.dead) return; try { fn(); } catch (e) { console.error("oyun hatası:", e && e.stack || e); } }, ms);
   const sb = {
     console, setTimeout: T, clearTimeout, setInterval: () => 0, clearInterval: () => {},
@@ -123,7 +359,7 @@ function newGame(r, seats, toks, mode, bet) {
     fetch: () => Promise.reject(new Error("yok")), matchMedia: () => ({ matches: true, addEventListener() {}, addListener() {} }),
     innerWidth: 1440, innerHeight: 720, addEventListener() {}, removeEventListener() {}, requestAnimationFrame: () => 0, getComputedStyle: () => ({}),
     document: { getElementById: id => ["hm", "fn", "ov", "lv", "rp", "prof", "sc", "det", "tu", "tst"].includes(id) ? null : fakeEl(), createElement: () => fakeEl(), querySelector: () => fakeEl(), querySelectorAll: () => [], body: fakeEl(), documentElement: fakeEl(), addEventListener() {}, hidden: false, execCommand() {} },
-    Image: function () {},
+    Image: function () {}, __fin: () => { if (!g.dead && g.onFin) g.onFin(); },
     __out: (id, json) => { for (const c of clients) if (c.id === id) { if (!c.sock.destroyed) try { c.sock.write(frame(1, Buffer.from('{"t":"msg","from":"srv","data":' + json + "}"))); } catch (e) {} break; } }
   };
   sb.window = sb; sb.self = sb;
@@ -135,64 +371,13 @@ function newGame(r, seats, toks, mode, bet) {
   vm.runInContext(`onlSrvStart(JSON.parse(__seats),${JSON.stringify(mode)},${+bet || 0})`, sb, { timeout: 5000 });
   return g;
 }
-function gameCall(r, code) { if (!r.game || r.game.dead) return; try { return vm.runInContext(code, r.game.ctx, { timeout: 3000 }); } catch (e) { console.error("oyun hatası:", e && e.stack || e); } }
-function gameSeat(r, id) { const s = gameCall(r, `ONLG?ONLG.seats.findIndex(p=>p.id===${JSON.stringify(id)}&&!p.bot):-1`); return typeof s === "number" ? s : -1; }
-function endGame(r) { if (!r.game) return; r.game.dead = true; r.game = null; if (r.players.length) bcast(r, pub(r)); }
-function startGame(c, m) {
-  const r = c.room; if (!r || r.host !== c.id || (r.game && !r.game.dead)) return;
-  const mode = m.mode === "team" ? "team" : "solo", bet = [0, 100, 500, 1000].includes(+m.bet) ? +m.bet : 0;
-  const ls = [c].concat(r.players.filter(x => x !== c)).slice(0, 4), hs = [];
-  (mode === "team" ? [0, 2, 1, 3] : [0, 1, 2, 3]).forEach((seat, i) => { hs[seat] = ls[i]; }); // eşli: odaya 2. giren oda sahibinin eşi
-  const bots = ["Hasan", "Ayşe", "Mehmet"], BAV = { Hasan: "🦊", "Ayşe": "👑", Mehmet: "🐯" }; let bi = 0;
-  const seats = [0, 1, 2, 3].map(i => { const p = hs[i]; if (p) return { id: p.id, name: p.name, av: p.av || "🙂", bot: false }; const bn = bots[bi++]; return { id: null, name: bn + " 🤖", bn, av: BAV[bn], bot: true }; });
-  const toks = [0, 1, 2, 3].map(i => hs[i] ? (hs[i].tok || "x" + hs[i].id) : null);
-  try { r.game = newGame(r, seats, toks, mode, bet); } catch (e) { console.error("oyun başlatılamadı:", e && e.stack || e); r.game = null; return send(c, { t: "err", x: "Oyun başlatılamadı." }); }
-  seats.forEach(s => { const p = s.id && r.players.find(x => x.id === s.id); if (p) send(p, { t: "msg", from: "srv", data: { k: "go", seats, mode, bet } }); });
-  bcast(r, pub(r));
-}
-
-
-function handle(c, m) {
-  switch (m.t) {
-    case "hello": c.name = String(m.name || "Oyuncu").replace(/[\u0000-\u001f<>]/g, "").slice(0, 20) || "Oyuncu"; c.av = String(m.av || "").replace(/[\u0000-\u001f<>"'&]/g, "").slice(0, 8); c.tok = String(m.tok || "").replace(/[^a-z0-9]/gi, "").slice(0, 40); send(c, { t: "hi", id: c.id, name: c.name }); if (c.room) bcast(c.room, pub(c.room)); break;
-    case "create": {
-      leave(c, true); const code = newCode(); if (!code) return send(c, { t: "err", x: "Oda açılamadı, sonra tekrar dene." });
-      const r = { code, host: c.id, players: [c] }; rooms.set(code, r); c.room = r; send(c, pub(r)); break;
-    }
-    case "join": {
-      const code = String(m.code || "").toUpperCase().trim(), r = rooms.get(code);
-      if (!r) return send(c, { t: "err", x: "Böyle bir oda yok." });
-      if (r.players.includes(c)) return send(c, pub(r));
-      // aynı oyuncunun kopmuş eski bağlantısı odada kaldıysa çıkar
-      if (c.tok) r.players.filter(x => x !== c && x.tok === c.tok).forEach(x => { x.room = null; r.players = r.players.filter(y => y !== x); try { x.sock.destroy(); } catch (e) {} });
-      if (r.players.length >= MAXP) return send(c, { t: "err", x: "Oda dolu." });
-      leave(c, true); clearTimeout(r.kill); r.players.push(c); c.room = r;
-      if (!r.players.some(p => p.id === r.host)) r.host = c.id;
-      bcast(r, pub(r));
-      // oyun sürüyorsa ve bu oyuncunun koltuğu varsa geri oturt
-      if (r.game && !r.game.dead && c.tok) { const s = r.game.toks.indexOf(c.tok); if (s >= 0) gameCall(r, `onlSrvBack(${s},${JSON.stringify(c.id)})`); }
-      break;
-    }
-    case "leave": leave(c, true); send(c, { t: "left" }); break;
-    case "start": startGame(c, m); break;
-    case "chat": if (c.room) bcast(c.room, { t: "chat", from: c.name, id: c.id, x: String(m.x || "").slice(0, 200) }); break;
-    case "msg": // oyun mesajları: "to" varsa sadece o oyuncuya, yoksa odadaki herkese
-      if (!c.room) break;
-      if (m.to === "srv") { const r = c.room; if (r.game && !r.game.dead) { r.game.ctx.__in = JSON.stringify(m.data || null); gameCall(r, `onlMv(${JSON.stringify(c.id)},JSON.parse(__in))`); } break; }
-      if (m.to) { const p = c.room.players.find(x => x.id === m.to); if (p) send(p, { t: "msg", from: c.id, data: m.data }); }
-      else bcast(c.room, { t: "msg", from: c.id, data: m.data }, c);
-      break;
-    case "ping": send(c, { t: "pong" }); break;
-  }
-}
+function gameCall(t, code) { if (!t.game || t.game.dead) return; try { return vm.runInContext(code, t.game.ctx, { timeout: 3000 }); } catch (e) { console.error("oyun hatası:", e && e.stack || e); } }
 
 setInterval(() => clients.forEach(c => { if (!c.alive) return c.sock.destroy(); c.alive = false; try { c.sock.write(frame(9, Buffer.alloc(0))); } catch (e) {} }), 25000);
 
-server.listen(PORT, "0.0.0.0", () => {
-  if (PUBLIC_URL) { console.log("\nKanlı Okey sunucusu çalışıyor: " + PUBLIC_URL + "\nUygulamada bağlanmak için: " + PUBLIC_URL.replace(/^http/, "ws") + "\n"); return; }
-  console.log("\nKanlı Okey sunucusu çalışıyor. Aynı wifi'deki cihazlarda tarayıcıdan şu adreslerden birini aç:\n");
-  const ips = [];
-  Object.values(os.networkInterfaces()).forEach(a => (a || []).forEach(i => { if (i.family === "IPv4" && !i.internal) ips.push(i.address); }));
-  (ips.length ? ips : ["localhost"]).forEach(ip => console.log("   http://" + ip + ":" + PORT));
+loadPriv().finally(() => server.listen(PORT, "0.0.0.0", () => {
+  if (PUBLIC_URL) { console.log("\nKanlı Okey sunucusu çalışıyor: " + PUBLIC_URL + "\nÖzel oda kaydı: " + (GH.token ? "GitHub (" + GH.repo + " / " + GH.branch + ")" : "geçici dosya (GITHUB_TOKEN yok)") + "\n"); return; }
+  console.log("\nKanlı Okey sunucusu çalışıyor. Aynı wifi'deki cihazlarda uygulamada 'Ağda oyna' ekranına şu adreslerden birini yaz:\n");
+  (lanIps().length ? lanIps() : ["localhost"]).forEach(ip => console.log("   ws://" + ip + ":" + PORT + "     (tarayıcıdan: http://" + ip + ":" + PORT + ")"));
   console.log("\nDurdurmak için Ctrl+C.\n");
-});
+}));
