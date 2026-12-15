@@ -8,3 +8,7 @@ services:
     startCommand: node server.js
     healthCheckPath: /health
     autoDeploy: true
+    envVars:
+      # Özel odaların kalıcı kaydı için GitHub anahtarı. Değeri Render panelinde elle girilir (gizli).
+      - key: GITHUB_TOKEN
+        sync: false
