@@ -6,7 +6,7 @@ const PORT = +process.argv[2] || +process.env.PORT || 3000;
 const PUBLIC_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || "").replace(/\/+$/, "");
 const HTML = process.env.OKEY_HTML || path.join(__dirname, "Kanli_Okey.html");
 const GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
-const MAXP = 4, MAXMSG = 64 * 1024;
+const MAXP = 4, MAXMSG = 2 * 1024 * 1024; // online masada tüm oyun durumu tek mesajla gider
 const rooms = new Map(), clients = new Set();
 let nextId = 1;
 
@@ -72,7 +72,7 @@ function parse(c) {
 function lanIps() { const o = []; Object.values(os.networkInterfaces()).forEach(a => (a || []).forEach(i => { if (i.family === "IPv4" && !i.internal) o.push(i.address); })); return o; }
 const L = "ABCDEFGHJKLMNPRSTUVYZ";
 function newCode() { for (let k = 0; k < 200; k++) { let s = ""; for (let i = 0; i < 4; i++) s += L[Math.random() * L.length | 0]; if (!rooms.has(s)) return s; } return null; }
-function pub(r) { return { t: "room", code: r.code, host: r.host, players: r.players.map(p => ({ id: p.id, name: p.name })), max: MAXP }; }
+function pub(r) { return { t: "room", code: r.code, host: r.host, players: r.players.map(p => ({ id: p.id, name: p.name, av: p.av || "" })), max: MAXP }; }
 function bcast(r, o, except) { r.players.forEach(p => { if (p !== except) send(p, o); }); }
 function leave(c) {
   const r = c.room; if (!r) return; c.room = null;
@@ -85,7 +85,7 @@ function drop(c) { clients.delete(c); leave(c); }
 
 function handle(c, m) {
   switch (m.t) {
-    case "hello": c.name = String(m.name || "Oyuncu").replace(/[\u0000-\u001f<>]/g, "").slice(0, 20) || "Oyuncu"; send(c, { t: "hi", id: c.id, name: c.name }); break;
+    case "hello": c.name = String(m.name || "Oyuncu").replace(/[\u0000-\u001f<>]/g, "").slice(0, 20) || "Oyuncu"; c.av = String(m.av || "").replace(/[\u0000-\u001f<>"'&]/g, "").slice(0, 8); send(c, { t: "hi", id: c.id, name: c.name }); if (c.room) bcast(c.room, pub(c.room)); break;
     case "create": {
       leave(c); const code = newCode(); if (!code) return send(c, { t: "err", x: "Oda açılamadı, sonra tekrar dene." });
       const r = { code, host: c.id, players: [c] }; rooms.set(code, r); c.room = r; send(c, pub(r)); break;
@@ -99,7 +99,11 @@ function handle(c, m) {
     }
     case "leave": leave(c); send(c, { t: "left" }); break;
     case "chat": if (c.room) bcast(c.room, { t: "chat", from: c.name, id: c.id, x: String(m.x || "").slice(0, 200) }); break;
-    case "msg": if (c.room) bcast(c.room, { t: "msg", from: c.id, data: m.data }, c); break; // oyun mesajları için genel aktarım
+    case "msg": // oyun mesajları: "to" varsa sadece o oyuncuya, yoksa odadaki herkese
+      if (!c.room) break;
+      if (m.to) { const p = c.room.players.find(x => x.id === m.to); if (p) send(p, { t: "msg", from: c.id, data: m.data }); }
+      else bcast(c.room, { t: "msg", from: c.id, data: m.data }, c);
+      break;
     case "ping": send(c, { t: "pong" }); break;
   }
 }
