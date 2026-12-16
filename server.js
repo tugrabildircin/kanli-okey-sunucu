@@ -138,7 +138,7 @@ function lobbyFor(c) {
 }
 let lobT = null;
 function lobbyAll() { if (lobT) return; lobT = setTimeout(() => { lobT = null; clients.forEach(c => { if (c.hello && !c.table) send(c, lobbyFor(c)); }); }, 300); }
-function tablePub(t) { return { id: t.id, owner: t.owner, mode: t.mode, bet: t.bet, started: !!(t.game && !t.game.dead), seats: t.seats.map((x, i) => x ? { id: x.id, name: x.name, av: x.av, away: !x.id, bot: x.bot || false } : (t.game && !t.game.dead ? { bot: true, name: "Bot 🤖" } : null)) }; }
+function tablePub(t) { return { id: t.id, owner: t.owner, mode: t.mode, bet: t.bet, r1: t.opt ? t.opt.r1 : true, assist: !!(t.opt && t.opt.assist), started: !!(t.game && !t.game.dead), seats: t.seats.map((x, i) => x ? { id: x.id, name: x.name, av: x.av, away: !x.id, bot: x.bot || false } : (t.game && !t.game.dead ? { bot: true, name: "Bot 🤖" } : null)) }; }
 function salonFor(c, id) {
   const s = salonInfo(id); if (!s) return null; const l = L_(id);
   const o = { t: "salon", s: { id, name: s.name, min: s.min, max: s.max, bets: s.bets, priv: s.priv, local: !!s.local, tables: [...l.tables.values()].map(tablePub), viewers: l.viewers.size } };
@@ -172,7 +172,7 @@ function createTable(c, m) {
   const bet = s.bets.includes(+m.bet) ? +m.bet : s.bets[0], mode = m.mode === "team" ? "team" : "solo";
   if (bet && c.chips < bet) return err(c, "Bu bahis için yeterli çipin yok.");
   standUp(c, true);
-  const t = { id: rid(4), sid: c.salon, owner: c.id, ownerTok: c.tok, mode, bet, seats: [null, null, null, null], game: null, toks: [null, null, null, null] };
+  const t = { id: rid(4), sid: c.salon, owner: c.id, ownerTok: c.tok, mode, bet, opt: { r1: m.r1 !== false, assist: !!m.assist }, seats: [null, null, null, null], game: null, toks: [null, null, null, null] };
   L_(c.salon).tables.set(t.id, t);
   sit(c, { table: t.id, seat: 0 });
 }
@@ -220,7 +220,7 @@ function startTable(c) {
   const bots = ["Hasan", "Ayşe", "Mehmet"], BAV = { Hasan: "🦊", "Ayşe": "👑", Mehmet: "🐯" }; let bi = 0;
   const seats = t.seats.map(x => { if (x) return { id: x.id, name: x.name, av: x.av || "🙂", bot: false }; const bn = bots[bi++]; return { id: null, name: bn + " 🤖", bn, av: BAV[bn], bot: true }; });
   t.toks = t.seats.map(x => x ? (x.tok || "x" + x.id) : null);
-  try { t.game = newGame(seats, t.toks, t.mode, t.bet); } catch (e) { console.error("oyun başlatılamadı:", e && e.stack || e); t.game = null; return err(c, "Oyun başlatılamadı."); }
+  try { t.game = newGame(seats, t.toks, t.mode, t.bet, t.opt); } catch (e) { console.error("oyun başlatılamadı:", e && e.stack || e); t.game = null; return err(c, "Oyun başlatılamadı."); }
   t.game.onFin = () => finishTable(t);
   seats.forEach(s => { const p = s.id && [...clients].find(k => k.id === s.id); if (p) send(p, { t: "msg", from: "srv", data: { k: "go", seats, mode: t.mode, bet: t.bet, table: t.id, salon: t.sid } }); });
   salonAll(t.sid);
@@ -350,7 +350,7 @@ function fakeEl() {
     offsetWidth: 0, offsetHeight: 0, clientWidth: 0, clientHeight: 0, scrollTop: 0, scrollHeight: 0 };
   return new Proxy(t, { get: (o, k) => k in o ? o[k] : (["firstChild", "lastChild", "nextSibling", "previousSibling", "parentElement"].includes(k) ? fakeEl() : undefined), set: (o, k, v) => { o[k] = v; return true; } });
 }
-function newGame(seats, toks, mode, bet) {
+function newGame(seats, toks, mode, bet, opt) {
   const g = { dead: false, toks, onFin: null };
   const T = (fn, ms) => setTimeout(() => { if (g.dead) return; try { fn(); } catch (e) { console.error("oyun hatası:", e && e.stack || e); } }, ms);
   const sb = {
@@ -368,7 +368,7 @@ function newGame(seats, toks, mode, bet) {
   vm.runInContext(`render=function(){onlQ()};toast=function(){};snd=function(){};finishAnim=function(){onlSrvAfterEnd()};showEnd=function(){};closeOv=function(){};closeRep=function(){rep=null};closeDet=function(){};ezClear=function(){};showHome=function(){};structuredClone=function(x){return gDec(gEnc(x))};onlTo=function(id,data){__out(id,JSON.stringify(data))};`, sb);
   g.ctx = sb;
   sb.__seats = JSON.stringify(seats);
-  vm.runInContext(`onlSrvStart(JSON.parse(__seats),${JSON.stringify(mode)},${+bet || 0})`, sb, { timeout: 5000 });
+  vm.runInContext(`DUMB=false;onlSrvStart(JSON.parse(__seats),${JSON.stringify(mode)},${+bet || 0},${JSON.stringify(opt || {})})`, sb, { timeout: 5000 });
   return g;
 }
 function gameCall(t, code) { if (!t.game || t.game.dead) return; try { return vm.runInContext(code, t.game.ctx, { timeout: 3000 }); } catch (e) { console.error("oyun hatası:", e && e.stack || e); } }
