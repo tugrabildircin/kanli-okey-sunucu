@@ -138,7 +138,7 @@ function lobbyFor(c) {
 }
 let lobT = null;
 function lobbyAll() { if (lobT) return; lobT = setTimeout(() => { lobT = null; clients.forEach(c => { if (c.hello && !c.table) send(c, lobbyFor(c)); }); }, 300); }
-function tablePub(t) { return { id: t.id, owner: t.owner, mode: t.mode, bet: t.bet, r1: t.opt ? t.opt.r1 : true, assist: !!(t.opt && t.opt.assist), started: !!(t.game && !t.game.dead), seats: t.seats.map((x, i) => x ? { id: x.id, name: x.name, av: x.av, away: !x.id, bot: x.bot || false } : (t.game && !t.game.dead ? { bot: true, name: "Bot 🤖" } : null)) }; }
+function tablePub(t) { return { id: t.id, owner: t.owner, mode: t.mode, bet: t.bet, r1: t.opt ? t.opt.r1 : true, assist: !!(t.opt && t.opt.assist), hands: (t.opt && t.opt.hands) || 9, started: !!(t.game && !t.game.dead), seats: t.seats.map((x, i) => x ? { id: x.id, name: x.name, av: x.av, away: !x.id, bot: x.bot || false } : (t.game && !t.game.dead ? { bot: true, name: "Bot 🤖" } : null)) }; }
 function salonFor(c, id) {
   const s = salonInfo(id); if (!s) return null; const l = L_(id);
   const o = { t: "salon", s: { id, name: s.name, min: s.min, max: s.max, bets: s.bets, priv: s.priv, local: !!s.local, tables: [...l.tables.values()].map(tablePub), viewers: l.viewers.size } };
@@ -172,7 +172,7 @@ function createTable(c, m) {
   const bet = s.bets.includes(+m.bet) ? +m.bet : s.bets[0], mode = m.mode === "team" ? "team" : "solo";
   if (bet && c.chips < bet) return err(c, "Bu bahis için yeterli çipin yok.");
   standUp(c, true);
-  const t = { id: rid(4), sid: c.salon, owner: c.id, ownerTok: c.tok, mode, bet, opt: { r1: m.r1 !== false, assist: !!m.assist }, seats: [null, null, null, null], game: null, toks: [null, null, null, null] };
+  const t = { id: rid(4), sid: c.salon, owner: c.id, ownerTok: c.tok, mode, bet, opt: { r1: m.r1 !== false, assist: !!m.assist, hands: [1, 5, 9].includes(+m.hands) ? +m.hands : 9 }, seats: [null, null, null, null], game: null, toks: [null, null, null, null] };
   L_(c.salon).tables.set(t.id, t);
   sit(c, { table: t.id, seat: 0 });
 }
