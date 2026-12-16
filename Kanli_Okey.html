@@ -674,7 +674,7 @@ function renderDet(){let o=$("dt");if(detH===null||!G.hist[detH]){if(o)o.remove(
  if(G.mode==="team"){const c=a=>G.hist.slice(0,detH+1).reduce((s,h)=>s+h.pen[a[0]]+h.pen[a[1]],0);add("p",`Takım toplamı · Biz (Sen+Ayşe): ${c([0,2])} · Onlar (Hasan+Mehmet): ${c([1,3])}`)}
  add("button","Kapat","p").onclick=closeDet;
  o.replaceChildren(bx)}
-function nextHand(){if(ONLG&&!ONLG.host){closeOv();if(G&&G.over&&G.hand>=8){onlEnd("Oyun bitti. Masa sahibi yeni oyun başlatabilir.");return}toast("Yeni el birazdan başlıyor");return}closeOv();if(G.hand>=8)start();else{G.hand++;deal()}}
+function nextHand(){if(ONLG&&!ONLG.host){closeOv();if(G&&G.over&&G.hand>=8){onlEnd("Oyun bitti. Masa sahibi yeni oyun başlatabilir.");return}if(G&&G.over&&!ONLG.rdySent){ONLG.rdySent=G.hand;onlTo(ONLG.hostId,{k:"rdy",hand:G.hand})}toast("Diğer oyuncular bekleniyor; hepsi hazır olunca el hemen başlar");return}closeOv();if(G.hand>=8)start();else{G.hand++;deal()}}
 function showEnd(){closeOv();closeRep();
  const h=G.hist[G.hist.length-1],fin=G.hand>=8;
  const rows=G.p.map((p,i)=>`<tr${i===h.w?' class="win"':""}><td>${NAMES[i]}${i===h.w?" 🏁":""}</td><td>${h.pen[i]>0?"+":""}${h.pen[i]}</td><th>${G.score[i]}</th></tr>`).join("");
@@ -1051,7 +1051,7 @@ function onlBot(){if(!ONLG)return false;
  return true}
 function onlAuto(k){if(!ONLG)return;clearTimeout(ONLG.wt);ONLG.wait=null;ONLG.force=k;G.phase="bot";if(!G.over)botTurn()}
 // Oyuncu turunu bitirdi: gönderdiği hamleleri sunucu kendi masasında aynı kurallarla tek tek oynatır
-function onlMv(from,d){if(!ONLG||!ONLG.host||!d)return;if(d.k==="rp")return onlSrvRep(from,d);const s=ONLG.seats.findIndex(p=>p.id===from&&!p.bot);if(s<0||ONLG.wait!==s||d.seq!==ONLG.wseq)return;
+function onlMv(from,d){if(!ONLG||!ONLG.host||!d)return;if(d.k==="rp")return onlSrvRep(from,d);if(d.k==="rdy")return onlSrvReady(from,d);const s=ONLG.seats.findIndex(p=>p.id===from&&!p.bot);if(s<0||ONLG.wait!==s||d.seq!==ONLG.wseq)return;
  const r=Array.isArray(d.acts)&&d.acts.length<=80?onlReplay(s,d.acts):null;
  if(!r){ONLG.rej=(ONLG.rej||0)+1;if(ONLG.rej>=3){ONLG.rej=0;return onlAuto(s)}
   ONLG.wseq=++ONLG.seq;onlSendSt(s,true,true);return}   // geçersiz: turu baştan geri ver
@@ -1077,6 +1077,11 @@ function onlSrvRep(from,d){if(!ONLG||!ONLG.host||!G||G.over)return;const s=ONLG.
  let ok=false;try{const k=+d.rk,n=G.plog.length;if(k>=1&&k<=3){rep={k:null,msg:""};repTry(k,d.c==="okey"?"okey":G.table[+d.c]);ok=G.plog.length>n}}catch(e){ok=false}
  const out=G;G=M;sel=sv.sel;pend=sv.pend;rep=sv.rep;render=sv.render;NS.forEach((n,i)=>NAMES[i]=n);DS.forEach((n,i)=>DAT[i]=n);
  if(!ok)return;gRot(out,4-s);out._s=M._s;G=out;render()}
+// El sonunda "Hemen başlat": masadaki bütün gerçek oyuncular hazırsa yeni el beklemeden başlar
+function onlSrvReady(from,d){if(!ONLG||!ONLG.host||!G||!G.over||G.hand>=8||!ONLG.rdy||ONLG.rdyHand!==G.hand)return;const s=ONLG.seats.findIndex(p=>p.id===from&&!p.bot);if(s<0)return;
+ ONLG.rdy.add(s);const hum=ONLG.seats.map((p,i)=>i).filter(i=>!ONLG.seats[i].bot&&ONLG.seats[i].id),n=hum.filter(i=>ONLG.rdy.has(i)).length;
+ if(n>=hum.length){nextHand();return}
+ hum.forEach(i=>onlTo(ONLG.seats[i].id,{k:"rdy",n,of:hum.length}))}
 function onlFp(){const me=G.p[0];return JSON.stringify([me.rack.map(t=>t.id),pend.map(m=>m.tiles.map(t=>t.id)),G.table.map(m=>m.tiles.map(t=>t.id)),G.phase,G.turn,G.over,G.p.map(p=>p.disc.length+":"+p.pen),G.plog.length,!!ONLG.rend])}
 function onlIds(ids){const me=G.p[0];if(!Array.isArray(ids)||!ids.length)return null;const ts=ids.map(id=>me.rack.find(t=>t.id===id));return ts.some(t=>!t)||new Set(ids).size!==ids.length?null:ts}
 function onlDo(a){const me=G.p[0];
@@ -1107,7 +1112,7 @@ function onlSrvGone(s,quit){const p=ONLG&&ONLG.seats[s];if(!p||p.bot)return;p.bo
 function onlSrvBack(s,id){const p=ONLG&&ONLG.seats[s];if(!p)return;p.id=id;if(p.bot&&p.away){p.bot=false;p.away=false;p.name=p.name0||p.name}onlSeats();
  onlTo(id,{k:"go",seats:ONLG.seats,mode:ONLG.mode,bet:ONLG.bet});onlSendSt(s,false);onlQ()}
 function onlSrvHumans(){return ONLG?ONLG.seats.filter(p=>!p.bot||p.away).length:0}
-function onlSrvAfterEnd(){const fin=G.hand>=8;setTimeout(()=>{if(!ONLG||!G||!G.over)return;if(fin&&typeof __fin==="function")__fin();else nextHand()},fin?25000:15000)}
+function onlSrvAfterEnd(){const fin=G.hand>=8;ONLG.rdy=new Set();ONLG.rdyHand=G.hand;setTimeout(()=>{if(!ONLG||!G||!G.over)return;if(fin&&typeof __fin==="function")__fin();else nextHand()},fin?25000:15000)}
 
 // ================= OYUNCU TARAFI (telefon / tarayıcı) =================
 function onlGo(from,d){const me=(d.seats||[]).findIndex(p=>p.id===ONL.id);if(me<0)return;
@@ -1117,10 +1122,10 @@ function onlSt(from,d){if(!ONLG||ONLG.host||from!==ONLG.hostId)return;
  let g;try{g=gDec(d.g)}catch(e){return}
  ONLG.seats=d.seats;onlSeats();
  const old=G,pn=old&&old.hist?old.hist.length:0,ph=old&&old.p?old.hand:-1;
- G=onlKeep(g,old);G.bet=ONLG.bet;ONLG.seq=d.seq;ONLG.my=!!d.turn;if(d.turn)ONLG.acts=[];sel=new Set();pend=[];closeRep();ezClear();
+ G=onlKeep(g,old);G.bet=ONLG.bet;ONLG.seq=d.seq;ONLG.my=!!d.turn;if(d.turn)ONLG.acts=[];sel=new Set();pend=[];if(rep)rep.msg="";ezClear();
  const ho=$("hm");if(ho)ho.remove();
- if(G.hand!==ph||G.hist.length<pn){closeOv();closeDet();const f=$("fn");if(f)f.remove()}
- render();
+ if(G.hand!==ph||G.hist.length<pn){closeOv();closeDet();const f=$("fn");if(f)f.remove();ONLG.rdySent=null;if(rep)closeRep()}
+ render();if(rep&&$("rp"))renderRep();
  const e=d.end;if(G.over&&e&&e.n===G.hist.length&&G.hist.length>pn&&ph===G.hand){if(G.hand>=8){stats(1);settle()}finishAnim(e.w>=0?(e.w-ONLG.me+4)%4:-1,e.okeyFin,e.mult)}
  if(d.rej)toast("Hamlen sunucuda doğrulanamadı; turunu baştan oyna");else if(d.turn)toast("Sıra sende")}
 // Sıra bitti (taş atıldı ya da el bitti): masayı sunucuya gönder
@@ -1152,7 +1157,7 @@ function onlPendUndo(){if(!pend.length)return;const me=G.p[0];pend.forEach(x=>me
   if(G.phase==="play"||G.phase==="discardOnly"){sel=new Set([autoTile().id]);discard()}
   toast("Süren doldu: yaptığın işlemler iptal edildi, sistem taş attı.");SNAP=null};
 })();
-function onlMsg(from,d){if(!d||typeof d!=="object")return;if(d.k==="go")onlGo(from,d);else if(d.k==="st")onlSt(from,d);else if(d.k==="fin"&&ONLG){ONLG.fin=true;try{localStorage.removeItem("ok_room")}catch(e){}}}
+function onlMsg(from,d){if(!d||typeof d!=="object")return;if(d.k==="go")onlGo(from,d);else if(d.k==="st")onlSt(from,d);else if(d.k==="rdy"&&ONLG){toast("Hazır: "+d.n+"/"+d.of+" oyuncu")}else if(d.k==="fin"&&ONLG){ONLG.fin=true;try{localStorage.removeItem("ok_room")}catch(e){}}}
 function onlEnd(msg){if(!ONLG)return;clearTimeout(ONLG.wt);clearInterval(ONLG.ri);ONLG=null;SEATP=null;NAMES0.forEach((n,i)=>NAMES[i]=n);DAT0.forEach((n,i)=>DAT[i]=n);
  if(G){G.left=true;G.over=true;G.bet=0}closeOv();closeRep();closeDet();const f=$("fn");if(f)f.remove();const l=$("lv");if(l)l.remove();
  showHome();go(ONL.salon?"salon":ONL.kind==="lan"?"lan":"online");if(msg)toast(msg)}
