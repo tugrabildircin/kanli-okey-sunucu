@@ -334,6 +334,22 @@ body{background-color:#0a2a2e!important}body[data-th="1"]{background-color:#2a0a
 #mroom .mact button small{display:block;font:600 12px system-ui}
 #mroom .mact .bk{background:#0008;color:#f1d9a3;border-color:#c9a45a;font-size:14px;padding:8px 14px}
 #mroom .mact .wait{background:#0009;border-radius:12px;padding:10px 14px;font:700 14px system-ui;border:1px solid #c9a45a66}
+#mroom .rd{color:#7be25a;font-weight:800}#mroom .nr{color:#f3b54a}
+#mroom .ms.hz .ava{box-shadow:0 0 0 4px #7be25a,0 5px 14px #000a}
+#mroom .felt .stt.chg{background:#7a4b00;border:1px solid #f2c14e;color:#ffe9a6}
+#mroom .mtop .ayr{background:linear-gradient(#3a3a3a,#161616)}
+#mroom .mact button.hzr{background:linear-gradient(#5fd35f,#1c8a3a);color:#fff;border-color:#c8f7c8}
+#mroom .mact button:disabled{filter:grayscale(.7);opacity:.75;cursor:default}
+#mroom .mset{position:absolute;inset:0;z-index:5;background:#000a;display:flex;align-items:center;justify-content:center}
+#mroom .mset .bx{width:min(92vw,620px);max-height:92vh;overflow:auto;background:#1b2327;border:2px solid #c9a45a;border-radius:16px;padding:14px 16px;box-shadow:0 10px 40px #000}
+#mroom .mset h3{margin:0 0 8px;color:#f1d9a3;font:900 19px system-ui}
+#mroom .mset p{margin:8px 0 4px;font-size:12px;opacity:.8}
+#mroom .mset .rw{display:flex;gap:6px;flex-wrap:wrap}
+#mroom .mset .rw button{flex:1;min-width:90px;padding:9px 8px;border-radius:10px;border:1px solid #c9a45a88;background:#0006;color:#f3ead2;font:700 14px system-ui;cursor:pointer}
+#mroom .mset .rw button.p{background:linear-gradient(#f2c14e,#c98b16);color:#2a1a00;border-color:#f6e3a8}
+#mroom .mset .ft{display:flex;gap:8px;margin-top:12px}
+#mroom .mset .ft button{flex:1;padding:11px;border-radius:10px;font:900 16px system-ui;cursor:pointer;border:2px solid #c9a45a;background:#0006;color:#f1d9a3}
+#mroom .mset .ft button.p{background:linear-gradient(#f2c14e,#c98b16);color:#2a1a00;border-color:#f6e3a8}
 @media (max-height:430px){#mroom .ava{width:58px;height:58px;font-size:32px}#mroom .ms.bos .ava{font-size:28px}#mroom .nm{font-size:13px;padding:3px 10px}#mroom .tbl{height:86vh;margin-top:40px}#mroom .felt{top:25%;bottom:25%}#mroom .felt .ru{font-size:12px}#mroom .felt b.ti{font-size:17px}}
 </style></head><body><main>
 
@@ -906,7 +922,7 @@ function onlCreateTable(){const s=ONL.salon;if(!s)return;LB.tcOpen=false;LB.tid=
 function onlSit(tid,i){if(LB.left===tid)LB.left=null;onlSend({t:"sit",table:tid,seat:i})}
 // ---- masa odası ----
 let MRDL=0,MRI=null;
-function mrClose(){const r=$("mroom");if(r)r.remove();clearInterval(MRI);MRI=null}
+function mrClose(){const r=$("mroom");if(r)r.remove();clearInterval(MRI);MRI=null;MSET=null}
 function mrTable(){const S=ONL.salon;if(!S||typeof ONLG!=="undefined"&&ONLG)return null;const me=ONL.id;
  if(LB.left&&!S.tables.some(t=>t.id===LB.left&&t.seats.some(x=>x&&x.id===me)))LB.left=null;const mine=S.tables.find(t=>!t.started&&t.id!==LB.left&&t.seats.some(x=>x&&x.id===me));if(mine){LB.tid=mine.id;return mine}
  if(!LB.tid)return null;const t=S.tables.find(x=>x.id===LB.tid);if(!t||t.started){if(!t)toast("Masa kapandı.");LB.tid=null;return null}return t}
@@ -916,15 +932,36 @@ function onlRoom(){if(LB.tab!=="salon"||!$("hm"))return mrClose();const T=mrTabl
  MRDL=T.autoIn>0?Date.now()+T.autoIn:0;
  const seat=(x,i)=>{const pos=P[(i-r+4)%4],tm=team?`<small>${i%2===0?"1. takım":"2. takım"}</small>`:"";
   if(!x)return `<div class="ms ${pos} bos on" onclick="onlSit('${T.id}',${i})"><div class="ava">＋</div><div class="nm">${i+1}. koltuk<small>${ms>=0?"Buraya geç":"Otur"}</small>${tm}</div></div>`;
-  const o=x.id===T.owner,sen=x.id===me;
-  return `<div class="ms ${pos}${sen?" ben":""}"><div class="ava">${o?'<i class="crw">👑</i>':""}${esc(x.av||"🙂")}${own&&!sen&&x.id?`<button class="kk" title="Masadan çıkar" onclick="onlKick('${T.id}',${i})">✕</button>`:""}</div><div class="nm">${esc(x.name)}${sen?" (sen)":""}<small>${i+1}. koltuk${o?" · masa başkanı":""}${x.away?" · bağlantı yok":""}</small>${tm}</div></div>`};
- const stt=MRDL?`<div class="stt go" id="mrcd">Herkes oturdu · oyun ${Math.ceil(T.autoIn/1000)} sn içinde başlıyor</div>`:`<div class="stt">${ms<0?"Boş bir koltuğa dokunup otur":dolu<4?`Oyuncular bekleniyor (${dolu}/4)`:"Oyun başlıyor…"}</div>`;
- const act=ms<0?`<button class="bk" onclick="LB.tid=null;mrClose();lobby()">Salona dön</button>`:own?`<button onclick="onlBegin()">Oyunu başlat<small>${dolu<4?"Boş koltuklara bot oturur":"Hemen başlat"}</small></button>`:`<div class="wait">Masa başkanı başlatacak<br><small>4 kişi olunca oyun kendiliğinden başlar</small></div>`;
+  const o=x.id===T.owner,sen=x.id===me,hz=x.rdy||o;
+  return `<div class="ms ${pos}${sen?" ben":""}${hz&&!sen?" hz":""}"><div class="ava">${o?'<i class="crw">👑</i>':""}${esc(x.av||"🙂")}${own&&!sen&&x.id?`<button class="kk" title="Masadan çıkar" onclick="onlKick('${T.id}',${i})">✕</button>`:""}</div><div class="nm">${esc(x.name)}${sen?" (sen)":""}<small>${i+1}. koltuk${o?" · masa başkanı":""}${x.away?" · bağlantı yok":""}</small><small class="${hz?"rd":"nr"}">${hz?"✓ Hazır":"Hazır değil"}</small>${tm}</div></div>`};
+ const hum=T.seats.filter(x=>x&&x.id),hzN=hum.filter(x=>x.rdy||x.id===T.owner).length,herkes=hzN===hum.length,benHz=ms>=0&&(T.seats[ms].rdy||own);
+ const chg=T.chg&&ms>=0&&!own&&!benHz&&T.seats[ms].cg?`<div class="stt chg">⚙ Masa ayarları değişti: ${esc(T.chg.x)}<br>Yeni ayarlarla oynamak için tekrar Hazır'a bas</div>`:"";
+ const stt=chg+(MRDL?`<div class="stt go" id="mrcd">Herkes hazır · oyun ${Math.ceil(T.autoIn/1000)} sn içinde başlıyor</div>`:`<div class="stt">${ms<0?"Boş bir koltuğa dokunup otur":dolu<4?`Oyuncular bekleniyor (${dolu}/4) · hazır ${hzN}/${hum.length}`:herkes?"Oyun başlıyor…":`Herkes oturdu · hazır ${hzN}/4, hazır olmayanlar bekleniyor`}</div>`);
+ const act=ms<0?`<button class="bk" onclick="LB.tid=null;mrClose();lobby()">Salona dön</button>`
+  :own?`<button ${herkes?"":"disabled"} onclick="onlBegin()">Oyunu başlat<small>${!herkes?`Herkes hazır olunca · hazır ${hzN}/${hum.length}`:dolu<4?"Boş koltuklara bot oturur":"Hemen başlat"}</small></button>`
+  :benHz?`<button class="hzr" onclick="onlReady(false)">✓ Hazırsın<small>İptal etmek için dokun</small></button><div class="wait"><small>${dolu<4?"Masa başkanı başlatacak":"Herkes hazır olunca oyun başlar"}</small></div>`
+  :`<button onclick="onlReady(true)">Hazır<small>Bu ayarlarla oynamaya hazırım</small></button>`;
+ const set=own&&MSET?mrSetHtml():"";
  let R=$("mroom");if(!R){R=document.createElement("div");R.id="mroom";document.body.appendChild(R)}
- R.innerHTML=`<div class="mtop"><button onclick="mrLeave()">‹ ${ms>=0?"Masadan ayrıl":"Geri"}</button><span class="mtt">${esc(ONL.salon.name||"")} · Masa ${esc(T.id)}</span><span style="width:120px"></span></div>
- <div class="tbl"><div class="felt"><b class="ti">${team?"Eşli oyun (1+3 / 2+4)":"Tekli oyun"}</b><div class="ru">${T.bet?"Bahis "+fmtC(T.bet)+" 🪙":"Bahissiz"} · ${T.hands||9} el · ${T.assist?"yardımlı":"yardımsız"} · ${T.r1===false?"ilk turda açılabilir":"ilk tur açılmaz"}</div>${stt}</div>${T.seats.map(seat).join("")}</div><div class="mact">${act}</div>`;
- clearInterval(MRI);MRI=MRDL?setInterval(()=>{const e=$("mrcd");if(!e||!MRDL){clearInterval(MRI);return}const k=Math.max(0,Math.ceil((MRDL-Date.now())/1000));e.textContent=k?`Herkes oturdu · oyun ${k} sn içinde başlıyor`:"Oyun başlıyor…"},250):null}
-function mrLeave(){const S=ONL.salon,T=S&&S.tables.find(t=>t.id===LB.tid),me=ONL.id;if(T&&T.seats.some(x=>x&&x.id===me)){LB.left=T.id;onlStand()}LB.tid=null;mrClose();lobby()}
+ if(!own)MSET=null;
+ R.innerHTML=`<div class="mtop"><button onclick="mrLeave()">‹ ${ms>=0?"Masadan ayrıl":"Geri"}</button><span class="mtt">${esc(ONL.salon.name||"")} · Masa ${esc(T.id)}</span>${own?`<button class="ayr" onclick="mrSetOpen()">⚙ Masa ayarları</button>`:'<span style="width:120px"></span>'}</div>
+ <div class="tbl"><div class="felt"><b class="ti">${team?"Eşli oyun (1+3 / 2+4)":"Tekli oyun"}</b><div class="ru">${T.bet?"Bahis "+fmtC(T.bet)+" 🪙":"Bahissiz"} · ${T.hands||9} el · ${T.assist?"yardımlı":"yardımsız"} · ${T.r1===false?"ilk turda açılabilir":"ilk tur açılmaz"}</div>${stt}</div>${T.seats.map(seat).join("")}</div><div class="mact">${act}</div>${set}`;
+ clearInterval(MRI);MRI=MRDL?setInterval(()=>{const e=$("mrcd");if(!e||!MRDL){clearInterval(MRI);return}const k=Math.max(0,Math.ceil((MRDL-Date.now())/1000));e.textContent=k?`Herkes hazır · oyun ${k} sn içinde başlıyor`:"Oyun başlıyor…"},250):null}
+function onlReady(on){onlSend({t:"trdy",on:!!on})}
+let MSET=null;
+function mrT(){const S=ONL.salon;return S&&S.tables.find(t=>t.id===LB.tid)}
+function mrSetOpen(){const T=mrT();if(!T)return;MSET={mode:T.mode,bet:T.bet,r1:T.r1!==false,assist:!!T.assist,hands:T.hands||9};onlRoom()}
+function mrSet(k,v){if(!MSET)return;MSET[k]=v;onlRoom()}
+function mrSetSave(){if(!MSET)return;onlSend(Object.assign({t:"tset"},MSET));MSET=null;onlRoom()}
+function mrSetHtml(){const M=MSET,S=ONL.salon,bt=(S&&S.bets)||[M.bet],B=(k,v,l)=>`<button class="${M[k]===v?"p":""}" onclick="mrSet('${k}',${typeof v==="string"?`'${v}'`:v})">${l}</button>`;
+ return `<div class="mset" onclick="if(event.target===this){MSET=null;onlRoom()}"><div class="bx"><h3>⚙ Masa ayarları</h3>
+ <p>Oyun türü</p><div class="rw">${B("mode","solo","Tekli")}${B("mode","team","Eşli")}</div>
+ <p>Kaç el oynanacak</p><div class="rw">${[1,5,9].map(n=>B("hands",n,n+" el")).join("")}</div>
+ <p>Masa kuralları</p><div class="rw">${B("r1",true,"İlk tur açılmaz")}${B("r1",false,"İlk turda açılabilir")}</div><div class="rw" style="margin-top:6px">${B("assist",false,"Yardımsız")}${B("assist",true,"Yardımlı")}</div>
+ ${bt.length>1?`<p>Bahis</p><div class="rw">${bt.map(b=>B("bet",b,b?fmtC(b)+" 🪙":"Bahissiz")).join("")}</div>`:`<p>Bu salonda bahis: ${fmtC(bt[0])} 🪙</p>`}
+ <p>Ayar değişince oyuncuların hazır durumu iptal olur; yeni ayarlarla oynamak için tekrar Hazır'a basarlar.</p>
+ <div class="ft"><button onclick="MSET=null;onlRoom()">Vazgeç</button><button class="p" onclick="mrSetSave()">Kaydet</button></div></div></div>`}
+function mrLeave(){MSET=null;const S=ONL.salon,T=S&&S.tables.find(t=>t.id===LB.tid),me=ONL.id;if(T&&T.seats.some(x=>x&&x.id===me)){LB.left=T.id;onlStand()}LB.tid=null;mrClose();lobby()}
 function onlKick(tid,i){onlSend({t:"kick",table:tid,seat:i})}
 function onlStand(){onlSend({t:"stand"})}
 function onlBegin(){onlSend({t:"tstart"})}
