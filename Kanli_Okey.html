@@ -351,6 +351,15 @@ body{background-color:#0a2a2e!important}body[data-th="1"]{background-color:#2a0a
 #mroom .mset .ft button{flex:1;padding:11px;border-radius:10px;font:900 16px system-ui;cursor:pointer;border:2px solid #c9a45a;background:#0006;color:#f1d9a3}
 #mroom .mset .ft button.p{background:linear-gradient(#f2c14e,#c98b16);color:#2a1a00;border-color:#f6e3a8}
 @media (max-height:430px){#mroom .ava{width:58px;height:58px;font-size:32px}#mroom .ms.bos .ava{font-size:28px}#mroom .nm{font-size:13px;padding:3px 10px}#mroom .tbl{height:86vh;margin-top:40px}#mroom .felt{top:25%;bottom:25%}#mroom .felt .ru{font-size:12px}#mroom .felt b.ti{font-size:17px}}
+/* açılış ekranı: ortada ana sayfadaki logo, altında bağlantı kutusu */
+#boot{flex-direction:column}
+#boot .bwrap{display:flex;flex-direction:column;align-items:center;transform:scale(var(--bs,1));transform-origin:center}
+#boot .logo{position:static;width:480px;text-align:center}
+#boot .logo .lt{display:flex;gap:8px;justify-content:center;margin-bottom:8px}
+#boot .logo .lt .t{width:70px;height:92px;font-size:52px;transform:rotate(var(--r,0deg));box-shadow:0 5px 0 #a99a72,0 10px 14px #0008}
+#boot .logo .ok{font:900 120px/1 Impact,"Arial Black",sans-serif;color:#f6d77a;letter-spacing:6px;-webkit-text-stroke:5px #3a1f0a;paint-order:stroke fill;text-shadow:0 8px 0 #3a1f0a,0 14px 20px #000a}
+#boot .logo .bn{display:inline-block;margin-top:6px;background:#8e1b1b;border:3px solid #f1d9a3;border-radius:6px;padding:5px 26px;font:900 26px Impact,system-ui;letter-spacing:3px;color:#fff;box-shadow:0 5px 8px #0008}
+#boot .box{margin-top:34px;width:440px}
 </style></head><body><main>
 
 <div class="stage"><div class="seat" id="s2"></div>
@@ -974,7 +983,9 @@ function onlLanGo(){const i=$("lanu");let u=i?i.value.trim():"";if(u&&!/^wss?:\/
 function onlBoot(){let host="";try{host=/^https?:$/.test(location.protocol)?location.host:""}catch(e){}
  const own=host&&!/onrender\.com$/.test(host)?(location.protocol==="https:"?"wss://":"ws://")+host:"";
  const o=document.createElement("div");o.id="boot";o.className="ovl";o.style.zIndex=400;o.style.background="radial-gradient(ellipse at 50% 40%,#16708a,#09384a)";
- o.innerHTML=`<div class="box" style="text-align:center;max-width:420px"><h2 style="margin:4px 0 2px">Kanlı Okey</h2><p id="bootm">Sunucuya bağlanıyor…</p><div class="cdbar"><i id="bootb" style="width:0%;transition:width .1s linear"></i></div><div id="bootx"></div></div>`;
+ const lt=[["K",0,-4],["A",2,2],["N",3,-2],["L",1,3],["I",0,-3]].map(x=>`<div class="t c${x[1]}" style="--r:${x[2]}deg">${x[0]}</div>`).join("");
+ o.innerHTML=`<div class="bwrap"><div class="logo"><div class="lt">${lt}</div><div class="ok">OKEY</div><div class="bn">TÜRK 101 OKEY</div></div><div class="box" style="text-align:center;max-width:440px"><p id="bootm" style="margin:2px 0 8px">Sunucuya bağlanıyor…</p><div class="cdbar"><i id="bootb" style="width:0%;transition:width .1s linear"></i></div><div id="bootx"></div></div></div>`;
+ const bsc=()=>{const w=o.querySelector(".bwrap");if(!w)return;w.style.setProperty("--bs",Math.min(1,(innerHeight-24)/560,(innerWidth-24)/520).toFixed(3))};bsc();addEventListener("resize",bsc);
  document.body.appendChild(o);
  if(own){ONL.lan=own;onlConnectTo(own,"lan")}else onlConnectTo(OKEY_SRV,"online");
  const t0=Date.now(),LIM=15000;let fin=false;
