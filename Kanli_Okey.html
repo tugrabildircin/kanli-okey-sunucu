@@ -360,6 +360,25 @@ body{background-color:#0a2a2e!important}body[data-th="1"]{background-color:#2a0a
 #boot .logo .ok{font:900 120px/1 Impact,"Arial Black",sans-serif;color:#f6d77a;letter-spacing:6px;-webkit-text-stroke:5px #3a1f0a;paint-order:stroke fill;text-shadow:0 8px 0 #3a1f0a,0 14px 20px #000a}
 #boot .logo .bn{display:inline-block;margin-top:6px;background:#8e1b1b;border:3px solid #f1d9a3;border-radius:6px;padding:5px 26px;font:900 26px Impact,system-ui;letter-spacing:3px;color:#fff;box-shadow:0 5px 8px #0008}
 #boot .box{margin-top:34px;width:440px}
+/* ana sayfa: solda botlar / ağda oyna, yanında salonlar */
+.h2 .lft{position:absolute;left:24px;top:168px;width:290px;display:flex;flex-direction:column;gap:16px}
+.h2 .lft .pn{position:relative;height:202px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font:900 34px Impact,"Arial Black",sans-serif;letter-spacing:1px;color:#f4efe0}
+.h2 .lft .pn span{font-size:64px;line-height:1}
+.h2 .lft .pn small{font-size:15px!important;color:#cfe5e8}
+.h2 .sst{position:absolute;left:338px;right:24px;top:160px;height:30px;display:flex;align-items:center;gap:10px;font:700 20px system-ui;color:#cfe5e8}
+.h2 .sst b{color:#f6d77a;font-weight:900;letter-spacing:1px}
+.h2 .sst .rc{cursor:pointer;text-decoration:underline}
+.h2 .sal{position:absolute;left:338px;right:24px;top:198px;height:388px;display:flex;gap:12px}
+.h2 .sal .sc{flex:1;position:relative;border-radius:14px;border:3px solid var(--k,#c9a45a);background:linear-gradient(180deg,var(--a,#2d4f5a) 0,#10232a 62%,#0a171c 100%);box-shadow:0 6px 14px #000a,inset 0 1px 0 #fff3;display:flex;flex-direction:column;align-items:center;padding:14px 8px 12px;box-sizing:border-box;text-align:center;cursor:pointer;color:#f4efe0;overflow:hidden}
+.h2 .sal .sc:hover{filter:brightness(1.15);transform:translateY(-3px)}
+.h2 .sal .sc .ic{font-size:66px;line-height:1.1;filter:drop-shadow(0 4px 4px #0008)}
+.h2 .sal .sc .nm{font:900 26px Impact,"Arial Black",sans-serif;letter-spacing:0;white-space:nowrap;margin:8px 0 2px;color:var(--k,#f6d77a);text-shadow:0 3px 0 #0009;text-transform:uppercase;line-height:1.05}
+.h2 .sal .sc .rg{font:700 15px system-ui;color:#fff;opacity:.9}
+.h2 .sal .sc .bt{font:600 14px system-ui;color:#cfe5e8;margin-top:4px}
+.h2 .sal .sc .ct{margin-top:auto;font:700 15px system-ui;color:#cfe5e8}
+.h2 .sal .sc .go{margin-top:8px;width:86%;padding:8px 0;border-radius:22px;background:linear-gradient(#f2c14e,#c98b16);color:#2a1a00;font:900 20px Impact,"Arial Black",sans-serif;letter-spacing:2px;box-shadow:0 3px 0 #6b4a06}
+.h2 .sal .sc.off{filter:grayscale(.65) brightness(.8)}
+.h2 .sal .sc.off .go{background:#0008;color:#ffb3a8;font:700 13px system-ui;letter-spacing:0;box-shadow:none;padding:9px 4px}
 </style></head><body><main>
 
 <div class="stage"><div class="seat" id="s2"></div>
@@ -917,7 +936,7 @@ function onlHandle(m){
  if(m.t==="welcome"){ONL.id=m.id;return}
  if(m.t==="hi"){ONL.id=m.id;ONL.hi=true;return}
  if(m.t==="lobby"){ONL.lobby=m;if(ONL.kind==="lan"&&!ONL.salon&&!ONLG&&LB.tab==="lan"){onlSend({t:"enter",salon:"yerel"});return}onlRefresh();return}
- if(m.t==="salon"){ONL.salon=m.s;if(!ONLG&&$("hm")&&LB.tab!=="salon"&&["online","lan"].includes(LB.tab))LB.tab="salon";onlRefresh();return}
+ if(m.t==="salon"){ONL.salon=m.s;if(!ONLG&&$("hm")&&LB.tab!=="salon"&&(["online","lan"].includes(LB.tab)||LB.hEnter&&LB.tab==="home"))LB.tab="salon";LB.hEnter=false;onlRefresh();return}
  if(m.t==="msg"){onlMsg(m.from,m.data);return}
  if(m.t==="info"){toast(m.x);return}
  if(m.t==="err"){ONL.msg=m.x;toast(m.x);onlRefresh();return}
@@ -976,6 +995,19 @@ function onlStand(){onlSend({t:"stand"})}
 function onlBegin(){onlSend({t:"tstart"})}
 function onlPrivCreate(){const i=$("pnm"),n=i?i.value.trim():"";if(n.length<3){toast("Oda adı en az 3 harf olmalı");return}onlSend({t:"pcreate",name:n})}
 function onlPriv(k,o){onlSend(Object.assign({t:k,room:ONL.salon?ONL.salon.id:""},o||{}))}
+// ana sayfadaki salon kartları: sunucuya bağlıysa salona doğrudan girilir
+const SAL0=[{id:"bavul",name:"Bavullar",min:0,max:5000,bets:[100]},{id:"amator",name:"Amatörler",min:2000,max:25000,bets:[500]},{id:"usta",name:"Ustalar",min:10000,max:100000,bets:[1000]},{id:"uzman",name:"Uzmanlar",min:50000,max:500000,bets:[5000]},{id:"pro",name:"Profesyoneller",min:250000,max:null,bets:[10000,25000,50000]}];
+const SALK={bavul:["🧳","#c9a45a","#4a3a22"],amator:["🎯","#7fd0e0","#1f4f5e"],usta:["🎖️","#9be07a","#2a5a2a"],uzman:["💎","#c7a6ff","#3e2a66"],pro:["👑","#ffcf4a","#6a1414"]};
+function homeSalons(){const ok=ONL.kind==="online"&&ONL.st==="ok"&&ONL.hi&&ONL.lobby,L=ok?ONL.lobby.salons.filter(x=>!x.local):SAL0,n=ok?L.reduce((a,x)=>a+(x.players||0),0):0;
+ const rng=x=>x.max===null?fmtC(x.min)+"+ çip":fmtC(x.min)+" – "+fmtC(x.max)+" çip",why=x=>PR.chips<x.min?"En az "+fmtC(x.min)+" çip gerekir":x.max!==null&&PR.chips>x.max?"Çipin bu salon için fazla":"";
+ const st=ok?`<b>SALONLAR</b><span>● Sunucuya bağlı${n?" · "+n+" oyuncu salonlarda":""}</span>`:ONL.st==="try"?`<b>SALONLAR</b><span>● Bağlanılıyor…</span>`:`<b>SALONLAR</b><span class="rc" onclick="onlConnectTo(OKEY_SRV,'online');setTimeout(lobby,50)">● Sunucuya bağlı değil — dokun, tekrar bağlan</span>`;
+ const card=x=>{const k=SALK[x.id]||["🎲","#c9a45a","#2d4f5a"],w=ok?why(x):"Sunucuya bağlı değil",off=!!w;
+  return `<div class="sc${off?" off":""}" style="--k:${k[1]};--a:${k[2]}" onclick="homeEnter('${x.id}')"><div class="ic">${k[0]}</div><div class="nm" style="font-size:${Math.min(26,Math.floor(228/x.name.length))}px">${esc(x.name)}</div><div class="rg">${rng(x)}</div><div class="bt">Bahis ${x.bets.map(fmtC).join(" / ")} 🪙</div><div class="ct">${ok?`👥 ${x.players||0} oyuncu · ${x.tables||0} masa`:"&nbsp;"}</div><div class="go">${off?esc(w):"GİR"}</div></div>`};
+ const pv=`<div class="sc${ok?"":" off"}" style="--k:#f1d9a3;--a:#3a3a3a" onclick="goOnline()"><div class="ic">🔒</div><div class="nm" style="font-size:20px">Özel odalar</div><div class="rg">İstekle girilir</div><div class="bt">${ok?ONL.lobby.priv.length+" oda":"&nbsp;"}</div><div class="ct">${ok&&onlLast()?"↩ Son oyununa dön":"&nbsp;"}</div><div class="go">${ok?"AÇ":"Sunucuya bağlı değil"}</div></div>`;
+ return `<div class="sst">${st}</div><div class="sal">${L.map(card).join("")}${pv}</div>`}
+function homeEnter(id){const ok=ONL.kind==="online"&&ONL.st==="ok"&&ONL.hi&&ONL.lobby;if(!ok){goOnline();return}
+ const x=ONL.lobby.salons.find(s=>s.id===id);if(!x)return;const w=PR.chips<x.min?"Bu salon için en az "+fmtC(x.min)+" çip gerekir.":x.max!==null&&PR.chips>x.max?"Çipin bu salon için fazla; daha üst bir salonu seç.":"";if(w)return toast(w);
+ LB.hEnter=true;onlEnter(id)}
 function goOnline(){if(ONL.kind!=="online"||(ONL.st!=="ok"&&ONL.st!=="try"))onlConnectTo(OKEY_SRV,"online");go("online")}
 function goLan(){if(ONL.kind==="online"&&ONL.st==="ok"){}go("lan")}
 function onlLanGo(){const i=$("lanu");let u=i?i.value.trim():"";if(u&&!/^wss?:\/\//i.test(u))u="ws://"+u.replace(/^https?:\/\//i,"");if(u&&!/:\d+$/.test(u.replace(/\/$/,"")))u=u.replace(/\/$/,"")+":3000";ONL.lan=u;try{localStorage.setItem("ok_lan",u)}catch(e){}onlConnectTo(u,"lan")}
@@ -1015,16 +1047,15 @@ function homeWide(){const L=lvl(),un=PR.nt.filter(x=>!x.r).length,um=PR.ms.filte
  <div class="pn tp" style="left:420px" onclick="go('ads')"><div style="font-size:19px">İzle · Kazan</div><div style="font-size:40px;line-height:1.1">▶🪙</div><div class="tm" style="font-size:13px;font-family:system-ui">${left>0?"+500 🪙 · "+left+"/5 hak":"Bugünlük bitti"}</div></div>
  <div class="pn tp" style="left:630px" onclick="go('ads')"><div style="font-size:19px">Günlük bonus</div><div style="font-size:40px;line-height:1.1">🪙🪙</div><div class="tm" id="h2t">00:00:00</div></div>
  ${profCard()}
- <div class="logo"><div class="lt">${lt}</div><div class="ok">OKEY</div><div class="bn">TÜRK 101 OKEY</div></div>
- <div class="menu"><div class="play" onclick="goOnline()">ONLINE OYNA</div><div class="sm2" style="cursor:default">${onlStatus()}</div><div class="m1" onclick="go('bots')">BOTLARLA OYNA</div><div class="m1" onclick="goLan()">AĞDA OYNA</div></div>
-
+ <div class="lft"><div class="pn" onclick="go('bots')"><span>🤖</span>Botlarla oyna<small>Çevrimdışı · bahis yok</small></div><div class="pn" onclick="goLan()"><span>📶</span>Ağda oyna<small>Aynı wifi'deki arkadaşlarla</small></div></div>
+ ${homeSalons()}
  <div class="pn tl" style="top:14px" onclick="tutStart()"><span>🎓</span>Öğrenme oyunu</div><div class="pn tl" style="top:84px" onclick="go('rules')"><span>📖</span>Kurallar</div>
  <div class="bar"><div class="pn" onclick="go('friends')"><span>👥</span></div><div class="pn" onclick="go('settings')"><span>⚙️</span></div><div class="pn" onclick="go('board')"><span>🏆</span>Liderlik</div><div class="pn" onclick="go('msgs')"><span>✉️</span>Mesaj${um?`<i>${um}</i>`:""}</div><div class="pn" onclick="go('notifs')"><span>🔔</span>Bildirim${un?`<i>${un}</i>`:""}</div><div class="pn gr" onclick="go('store')"><span>🛒</span>Mağaza</div></div>
  </div>`}
 setInterval(()=>{const e=$("h2t");if(!e)return;const n=new Date(),m=new Date(n);m.setHours(24,0,0,0);const d=Math.max(0,m-n)/1000|0,f=x=>String(x).padStart(2,"0");e.textContent=f(d/3600|0)+":"+f(d/60%60|0)+":"+f(d%60)},500);
 function lobby(){const o=$("hm");if(!o){mrClose();return}if(LB.tab!=="salon")mrClose();const tab=LB.tab,T=LB.mode==="team",un=PR.nt.filter(x=>!x.r).length,um=PR.ms.filter(x=>!x.r).length,L=lvl(),st=stats();
  if(tab==="home"&&matchMedia(WIDE).matches){o.classList.add("home2");o.innerHTML=homeWide();return}o.classList.remove("home2");
- const back=tab==="salon"?(ONL.kind==="lan"?"lan":"online"):"home";let body="";
+ const back=tab==="salon"?(ONL.kind==="lan"?"lan":ONL.salon&&ONL.salon.priv?"online":"home"):"home";let body="";
  const tile=(ic,lb,t,n)=>`<button onclick="go('${t}')"><span>${ic}</span>${lb}${n?`<i class="bdg">${n}</i>`:""}</button>`;
  const modeRow=`<div class="g2"><button class="${T?"":"p"}" onclick="LB.mode='solo';lobby()">Tekli</button><button class="${T?"p":""}" onclick="LB.mode='team';lobby()">Eşli</button></div>`;
  if(tab==="home")body=`<button class="big" onclick="goOnline()">ONLINE OYNA<small>${onlStatus()}</small></button><div class="g2"><button onclick="go('bots')">🤖 Botlarla oyna</button><button onclick="goLan()">📶 Ağda oyna</button></div><div class="tg">${tile("👥","Arkadaşlar","friends")}${tile("🏆","Liderlik","board")}${tile("🛒","Mağaza","store")}${tile("✉️","Mesajlar","msgs",um)}${tile("🔔","Bildirimler","notifs",un)}${tile("🎁","Ücretsiz coin","ads")}${tile("👤","Profil","profile")}${`<button onclick="tutStart()"><span>🎓</span>Öğrenme oyunu</button>`}${tile("📖","Kurallar","rules")}${tile("⚙️","Ayarlar","settings")}</div>${PR.chips<500?`<button onclick="PR.chips+=3000;savePR();addNt('Çip yüklendi: +3000 🪙');lobby()">Çip yükle +3000</button>`:""}`;
