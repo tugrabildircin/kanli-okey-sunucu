@@ -681,7 +681,7 @@ function renderDet(){let o=$("dt");if(detH===null||!G.hist[detH]){if(o)o.remove(
  if(G.mode==="team"){const c=a=>G.hist.slice(0,detH+1).reduce((s,h)=>s+h.pen[a[0]]+h.pen[a[1]],0);add("p",`Takım toplamı · Biz (Sen+Ayşe): ${c([0,2])} · Onlar (Hasan+Mehmet): ${c([1,3])}`)}
  add("button","Kapat","p").onclick=closeDet;
  o.replaceChildren(bx)}
-function nextHand(){if(ONLG&&!ONLG.host){closeOv();if(G&&G.over&&G.hand>=LH()){onlEnd("Oyun bitti. Masa sahibi yeni oyun başlatabilir.");return}if(G&&G.over&&!ONLG.rdySent){ONLG.rdySent=G.hand;onlTo(ONLG.hostId,{k:"rdy",hand:G.hand})}toast("Diğer oyuncular bekleniyor; hepsi hazır olunca el hemen başlar");return}closeOv();if(G.hand>=LH())start();else{G.hand++;deal()}}
+function nextHand(){if(ONLG&&!ONLG.host){closeOv();if(G&&G.over&&G.hand>=LH()){if(!ONLG.rdySent){ONLG.rdySent=G.hand;onlTo(ONLG.hostId,{k:"rdy",hand:G.hand})}onlEnd("Oyun bitti. Herkes sonuç ekranını kapatınca masa sahibi yeni oyun başlatabilir.");return}if(G&&G.over&&!ONLG.rdySent){ONLG.rdySent=G.hand;onlTo(ONLG.hostId,{k:"rdy",hand:G.hand})}toast("Diğer oyuncular bekleniyor; hepsi hazır olunca el hemen başlar");return}closeOv();if(G.hand>=LH())start();else{G.hand++;deal()}}
 function showEnd(){closeOv();closeRep();
  const h=G.hist[G.hist.length-1],fin=G.hand>=LH();
  const rows=G.p.map((p,i)=>`<tr${i===h.w?' class="win"':""}><td>${NAMES[i]}${i===h.w?" 🏁":""}</td><td>${h.pen[i]>0?"+":""}${h.pen[i]}</td><th>${G.score[i]}</th></tr>`).join("");
@@ -1109,9 +1109,9 @@ function onlSrvRep(from,d){if(!ONLG||!ONLG.host||!G||G.over)return;const s=ONLG.
  const out=G;G=M;sel=sv.sel;pend=sv.pend;rep=sv.rep;render=sv.render;NS.forEach((n,i)=>NAMES[i]=n);DS.forEach((n,i)=>DAT[i]=n);
  if(!ok)return;gRot(out,4-s);out._s=M._s;G=out;render()}
 // El sonunda "Hemen başlat": masadaki bütün gerçek oyuncular hazırsa yeni el beklemeden başlar
-function onlSrvReady(from,d){if(!ONLG||!ONLG.host||!G||!G.over||G.hand>=LH()||!ONLG.rdy||ONLG.rdyHand!==G.hand)return;const s=ONLG.seats.findIndex(p=>p.id===from&&!p.bot);if(s<0)return;
+function onlSrvReady(from,d){if(!ONLG||!ONLG.host||!G||!G.over||!ONLG.rdy||ONLG.rdyHand!==G.hand)return;const s=ONLG.seats.findIndex(p=>p.id===from&&!p.bot);if(s<0)return;
  ONLG.rdy.add(s);const hum=ONLG.seats.map((p,i)=>i).filter(i=>!ONLG.seats[i].bot&&ONLG.seats[i].id),n=hum.filter(i=>ONLG.rdy.has(i)).length;
- if(n>=hum.length){nextHand();return}
+ if(n>=hum.length){if(G.hand>=LH()){if(typeof __fin==="function")__fin()}else nextHand();return}
  hum.forEach(i=>onlTo(ONLG.seats[i].id,{k:"rdy",n,of:hum.length}))}
 function onlFp(){const me=G.p[0];return JSON.stringify([me.rack.map(t=>t.id),pend.map(m=>m.tiles.map(t=>t.id)),G.table.map(m=>m.tiles.map(t=>t.id)),G.phase,G.turn,G.over,G.p.map(p=>p.disc.length+":"+p.pen),G.plog.length,!!ONLG.rend])}
 function onlIds(ids){const me=G.p[0];if(!Array.isArray(ids)||!ids.length)return null;const ts=ids.map(id=>me.rack.find(t=>t.id===id));return ts.some(t=>!t)||new Set(ids).size!==ids.length?null:ts}
