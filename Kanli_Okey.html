@@ -487,7 +487,9 @@ function dragStart(ev,t,i){ev.preventDefault();const x0=ev.clientX,y0=ev.clientY
  const up=e=>{clearTimeout(ht);prevClear();removeEventListener("pointermove",mv);removeEventListener("pointerup",up);removeEventListener("pointercancel",up);
   if(!g){if(held)return;const n=Date.now();if(LT.id===t.id&&n-LT.t<400){LT={};sel=new Set([t.id]);discard();sel=new Set();return render()}LT={id:t.id,t:n};return}
   g.remove();ezClear();const u=document.elementFromPoint(e.clientX,e.clientY),s=u&&u.closest(".slot"),MA=s?null:meldAt(e.clientX,e.clientY),m=MA&&MA.m,z=u&&u.closest(".dz"),sl=G.p[0].slots;
-  if(s){const j=+s.dataset.i;placeAt(sl,i,j)}else if(m){sel=new Set([t.id]);islem(+m.dataset.i,isOk(t)?MA.sd:0);sel=new Set();render()}else if(z&&!G.over){sel=new Set([t.id]);discard();sel=new Set();render()}
+  const PD=!s&&pairAt(e.clientX,e.clientY);
+  if(PD){const o=pairMate(t);if(!G.p[0].open){G.log="İşlemek için önce açmalısın.";render()}else if(!o){G.log="Bu taşın eşi ıstakanda yok; çift işlemek için iki aynı taş gerekir.";render()}else{sel=new Set([t.id,o.id]);islemPair(PD.k);sel=new Set();render()}}
+  else if(s){const j=+s.dataset.i;placeAt(sl,i,j)}else if(m){sel=new Set([t.id]);islem(+m.dataset.i,isOk(t)?MA.sd:0);sel=new Set();render()}else if(z&&!G.over){sel=new Set([t.id]);discard();sel=new Set();render()}
   render()};
  addEventListener("pointermove",mv);addEventListener("pointerup",up);addEventListener("pointercancel",up)}
 function draw(src){if(G.over||G.turn!==0||G.phase!=="draw")return;const me=G.p[0];
@@ -712,7 +714,9 @@ function ezClear(){EZ=null;document.querySelectorAll(".ez").forEach(x=>x.remove(
 function meldAt(x,y){const u=document.elementFromPoint(x,y);let m=u&&u.closest(".meld[data-i]"),out=false;
  if(!m){const ln=u&&u.closest(".ln");if(ln){const ms=ln.querySelectorAll(".meld[data-i]");if(ms.length===1){m=ms[0];out=true}}}
  if(!m)return null;const r=m.getBoundingClientRect();return{m,sd:x<r.left+r.width/2?-1:1,out}}
-function ezShow(x,y,t){const A=meldAt(x,y),m=A&&A.m;if(!m){if(EZ)ezClear();return}
+function ezShow(x,y,t){{const P=t&&pairAt(x,y);if(P){const o=pairDropOK(t);if(!o){if(EZ)ezClear();return}const key="p"+t.id;if(EZ&&EZ.i===P.m.dataset.i&&EZ.sd===key)return;ezClear();EZ={i:P.m.dataset.i,sd:key};
+  const z=document.createElement("span");z.className="ez r";z.textContent="＋";P.m.appendChild(z);try{loupe(P.m,t,"p",o)}catch(e){}return}}
+ const A=meldAt(x,y),m=A&&A.m;if(!m){if(EZ)ezClear();return}
  const i=m.dataset.i,ml=G.table[+i],me=G.p[0];let sd=A.sd,txt,swap=-1;
  if(t&&!isOk(t)){
   if(!ml||!me.open||ml.type==="çift"||chk(ml,t)){if(EZ)ezClear();return}
@@ -957,6 +961,13 @@ function autoPen(k){const f=G.flags[k];if(!G.assist||!f)return;const t=f.t;if(t.
  G.plog.push({k,x:500,txt:`Ceza taşı attı: ${tn(t)} (${f.type==="okey"?(G.big?"joker":"okey"):"işler"}) · yardımlı masa, otomatik ceza`});
  if(G.turn!==k||k!==0)toast(DAT[k]+" 500 ceza yazıldı (otomatik)")}
 // ---- çifte gidene çift işleme ----
+// Sürükleyerek: çiftin bir taşını çifte gidenin çiftlerinin üstüne bırak; eşi ıstakadan bulunur (önce aynı taş, yoksa okey)
+function pairMate(t){if(!t||isOk(t))return null;const me=G.p[0],sl=me.slots,i=sl.indexOf(t),same2=x=>x&&x!==t&&!isOk(x)&&x.c===t.c&&x.n===t.n;
+ for(const j of [i-1,i+1])if(j>=0&&j<30&&same2(sl[j]))return sl[j];const a=me.rack.find(same2);if(a)return a;
+ const o=me.rack.find(x=>x!==t&&isOk(x));return o&&evalMeld([t,o])&&evalMeld([t,o]).type==="çift"?o:null}
+function pairAt(x,y){const u=document.elementFromPoint(x,y);if(!u)return null;let m=u.closest(".meld[data-i]");if(!m){const ln=u.closest(".ln");m=ln&&ln.querySelector(".meld[data-i]")}
+ if(!m)return null;const ml=G.table[+m.dataset.i];if(!ml||ml.type!=="çift"||!(ml.owner>=1&&ml.owner<=3)||!G.p[ml.owner].pairOpen)return null;return{m,k:ml.owner}}
+function pairDropOK(t){if(!G||G.over||G.turn!==0||G.phase!=="play"||!G.p[0].open||G.p[0].rack.length<3)return null;const o=pairMate(t);if(!o)return null;const v=evalMeld([t,o]);return v&&v.type==="çift"?o:null}
 function ipOK(){if(!G||!G.p||G.over||G.turn!==0||G.phase!=="play"||sel.size!==2)return false;const me=G.p[0];if(!me.open)return false;
  if(![1,2,3].some(k=>G.p[k].pairOpen))return false;const ts=me.rack.filter(x=>sel.has(x.id));if(ts.length!==2)return false;const v=evalMeld(ts);return !!(v&&v.type==="çift")}
 function islemPairAsk(){const ks=[1,2,3].filter(k=>G.p[k].pairOpen);if(!ks.length)return;if(ks.length===1)return islemPair(ks[0]);
@@ -987,12 +998,12 @@ function undoIslem(){if(!ISTK.length||!G||G.turn!==0||G.phase!=="play"||G.over)r
  // işleme dışında masayı değiştiren her işlem geri alma geçmişini temizler
  ["draw","putBack","commit","applyOpen","mkMeld","discard","restoreSnap","deal"].forEach(n=>{const f=eval(n);const w=function(){ISTK=[];return f.apply(this,arguments)};eval(n+"=w")})})();
 // ---- büyüteç: taşı perin üstüne sürüklerken peri büyütülmüş göster ----
-function loupe(m,t,how){let L=$("loupe");if(!L){L=document.createElement("div");L.id="loupe";document.body.appendChild(L)}
+function loupe(m,t,how,t2){let L=$("loupe");if(!L){L=document.createElement("div");L.id="loupe";document.body.appendChild(L)}
  const i=+m.dataset.i,ml=G.table[i],own=ml?ml.owner:0,c=m.cloneNode(true);c.querySelectorAll(".ez").forEach(x=>x.remove());c.removeAttribute("data-i");c.classList.add("lp");
  const g=tileEl(t);g.classList.add("gh");const ts=c.querySelectorAll(".t");
- if(how==="s"){}else if(how<0&&ts[0])ts[0].before(g);else if(ts.length)ts[ts.length-1].after(g);else c.appendChild(g);
+ if(how==="p"){const g2=tileEl(t2);g2.classList.add("gh");const w=document.createElement("div");w.className="meld";w.append(g,g2);c.append(" ",w);c.style.display="flex";c.style.gap="8px";c.style.flexWrap="wrap"}else if(how==="s"){}else if(how<0&&ts[0])ts[0].before(g);else if(ts.length)ts[ts.length-1].after(g);else c.appendChild(g);
  const pen=ml&&!same(own,0)?" · işlersen ceza "+(own?DAT[own]:"")+" yazılır":"";
- L.innerHTML=`<div class="lh">${how==="s"?"Okeyi alıp yerine bu taşı koyacaksın":own===0?"Kendi perine işliyorsun":esc(pdn(own))+" perine işliyorsun"}${esc(pen)}</div>`;L.appendChild(c);
+ L.innerHTML=`<div class="lh">${how==="p"?esc(pdn(own))+" çiftlerine çift işliyorsun":how==="s"?"Okeyi alıp yerine bu taşı koyacaksın":own===0?"Kendi perine işliyorsun":esc(pdn(own))+" perine işliyorsun"}${esc(pen)}</div>`;L.appendChild(c);
  const h=m.offsetHeight||40;c.style.zoom=String(Math.min(1.8,Math.max(1,70/h)));
  const r=m.getBoundingClientRect();L.style.top=r.top<innerHeight*0.45?Math.round(innerHeight*0.38)+"px":"6px"}
 
