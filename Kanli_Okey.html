@@ -307,6 +307,34 @@ body{background-color:#0a2a2e!important}body[data-th="1"]{background-color:#2a0a
 #loupe .lh{font:700 13px system-ui,sans-serif;color:#f4e9c8;margin-bottom:4px;text-align:center}
 #loupe .lp{position:static!important;margin:0!important;display:flex!important;flex-wrap:nowrap!important;pointer-events:none;background:none!important;border:0!important}
 #loupe .gh{outline:3px solid #7be25a;outline-offset:-1px;box-shadow:0 0 14px #7be25a}
+
+/* masa odası: masa kurunca / masaya otur deyince açılan, oyun sayfası düzeninde bekleme ekranı */
+#mroom{position:fixed;inset:0;z-index:250;color:#f3ead2;font-family:system-ui,sans-serif;background:radial-gradient(ellipse at 50% 45%,#1d6370 0,#0f3f4b 60%,#082a33 100%);display:flex;align-items:center;justify-content:center;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#mroom .mtop{position:absolute;top:10px;left:14px;right:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;z-index:2}
+#mroom .mtop button{font:800 16px system-ui;padding:9px 18px;border-radius:10px;border:2px solid #c9a45a;background:linear-gradient(#2b2b2b,#111);color:#f1d9a3;cursor:pointer}
+#mroom .mtt{font:900 22px system-ui;letter-spacing:1px;color:#f1d9a3;text-shadow:0 2px 6px #000}
+#mroom .tbl{position:relative;width:min(94vw,1150px);height:min(82vh,640px);margin-top:44px}
+#mroom .felt{position:absolute;left:17%;right:17%;top:27%;bottom:27%;border-radius:24px;background:radial-gradient(ellipse at 50% 40%,#21786a,#145247 70%,#0f3f37);border:3px solid #c9a45a;box-shadow:inset 0 0 50px #0009,0 12px 30px #0009;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:12px}
+#mroom .felt b.ti{font:900 20px system-ui;color:#f1d9a3}
+#mroom .felt .ru{font-size:13px;opacity:.9;max-width:96%}
+#mroom .felt .stt{margin-top:6px;background:#0007;border-radius:14px;padding:6px 14px;font:700 15px system-ui}
+#mroom .felt .stt.go{background:#1c8a3a;color:#fff;font-size:17px}
+#mroom .ms{position:absolute;display:flex;flex-direction:column;align-items:center;gap:5px;transform:translate(-50%,-50%);min-width:120px}
+#mroom .ms.kb{left:50%;top:88%}#mroom .ms.kr{left:91.5%;top:50%}#mroom .ms.kt{left:50%;top:12%}#mroom .ms.kl{left:8.5%;top:50%}
+#mroom .ava{position:relative;width:76px;height:76px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ffe9a6,#e0a62a 70%,#a8741a);border:3px solid #f6e3a8;font-size:42px;display:flex;align-items:center;justify-content:center;box-shadow:0 5px 14px #000a}
+#mroom .ms.bos .ava{background:#0005;border:3px dashed #c9a45aaa;color:#f1d9a3;font:800 34px system-ui;cursor:pointer;box-shadow:none}
+#mroom .ms.bos.on .ava:hover,#mroom .ms.bos.on .ava:active{background:#c9a45a33}
+#mroom .ms.ben .ava{border-color:#7be25a;box-shadow:0 0 0 3px #7be25a55,0 5px 14px #000a}
+#mroom .nm{background:#000b;padding:4px 12px;border-radius:12px;font:700 14px system-ui;white-space:nowrap;text-align:center}
+#mroom .nm small{display:block;font-weight:500;font-size:11px;opacity:.8}
+#mroom .kk{position:absolute;top:-6px;right:-6px;width:28px;height:28px;border-radius:50%;border:2px solid #fff;background:#b52a2a;color:#fff;font:900 14px system-ui;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+#mroom .crw{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:22px;filter:drop-shadow(0 2px 2px #000)}
+#mroom .mact{position:absolute;right:16px;bottom:14px;display:flex;flex-direction:column;gap:6px;align-items:stretch;z-index:2}
+#mroom .mact button{font:900 18px system-ui;padding:12px 22px;border-radius:12px;border:2px solid #f6e3a8;background:linear-gradient(#f2c14e,#c98b16);color:#2a1a00;cursor:pointer;box-shadow:0 4px 12px #000a}
+#mroom .mact button small{display:block;font:600 12px system-ui}
+#mroom .mact .bk{background:#0008;color:#f1d9a3;border-color:#c9a45a;font-size:14px;padding:8px 14px}
+#mroom .mact .wait{background:#0009;border-radius:12px;padding:10px 14px;font:700 14px system-ui;border:1px solid #c9a45a66}
+@media (max-height:430px){#mroom .ava{width:58px;height:58px;font-size:32px}#mroom .ms.bos .ava{font-size:28px}#mroom .nm{font-size:13px;padding:3px 10px}#mroom .tbl{height:86vh;margin-top:40px}#mroom .felt{top:25%;bottom:25%}#mroom .felt .ru{font-size:12px}#mroom .felt b.ti{font-size:17px}}
 </style></head><body><main>
 
 <div class="stage"><div class="seat" id="s2"></div>
@@ -868,14 +896,35 @@ function onlHandle(m){
  if(m.t==="msg"){onlMsg(m.from,m.data);return}
  if(m.t==="info"){toast(m.x);return}
  if(m.t==="err"){ONL.msg=m.x;toast(m.x);onlRefresh();return}
- if(m.t==="kicked"){if(ONLG)onlEnd(m.x);else{toast(m.x);if(/odası|odasından/.test(m.x)){ONL.salon=null;if(LB.tab==="salon")go("online")}}return}
+ if(m.t==="kicked"){LB.tid=null;if(ONLG)onlEnd(m.x);else{toast(m.x);if(/odası|odasından/.test(m.x)){ONL.salon=null;if(LB.tab==="salon")go("online")}}return}
  if(m.t==="nogame"){if(ONLG)onlEnd("Oyun bulunamadı; sunucu yeniden başlamış olabilir.");else toast("Devam eden bir oyunun yok.");return}}
 // Bulut sunucusu (Render) boşta kalan bağlantıyı uyutmasın: 4 dakikada bir küçük bir sinyal
 setInterval(()=>{try{if(ONL.ws&&ONL.ws.readyState===1)ONL.ws.send('{"t":"ping"}')}catch(e){}},240000);
 // ---- salon / masa işlemleri ----
 function onlEnter(id){ONL.msg="";onlSend({t:"enter",salon:id})}
-function onlCreateTable(){const s=ONL.salon;if(!s)return;LB.tcOpen=false;const bet=s.bets.includes(LB.tbet)?LB.tbet:s.bets[0];onlSend({t:"tcreate",mode:LB.tmode==="team"?"team":"solo",bet,r1:LB.r1!==false,assist:!!LB.assist,hands:LB.hands||9})}
-function onlSit(tid,i){onlSend({t:"sit",table:tid,seat:i})}
+function onlCreateTable(){const s=ONL.salon;if(!s)return;LB.tcOpen=false;LB.tid=null;const bet=s.bets.includes(LB.tbet)?LB.tbet:s.bets[0];onlSend({t:"tcreate",mode:LB.tmode==="team"?"team":"solo",bet,r1:LB.r1!==false,assist:!!LB.assist,hands:LB.hands||9})}
+function onlSit(tid,i){if(LB.left===tid)LB.left=null;onlSend({t:"sit",table:tid,seat:i})}
+// ---- masa odası ----
+let MRDL=0,MRI=null;
+function mrClose(){const r=$("mroom");if(r)r.remove();clearInterval(MRI);MRI=null}
+function mrTable(){const S=ONL.salon;if(!S||typeof ONLG!=="undefined"&&ONLG)return null;const me=ONL.id;
+ if(LB.left&&!S.tables.some(t=>t.id===LB.left&&t.seats.some(x=>x&&x.id===me)))LB.left=null;const mine=S.tables.find(t=>!t.started&&t.id!==LB.left&&t.seats.some(x=>x&&x.id===me));if(mine){LB.tid=mine.id;return mine}
+ if(!LB.tid)return null;const t=S.tables.find(x=>x.id===LB.tid);if(!t||t.started){if(!t)toast("Masa kapandı.");LB.tid=null;return null}return t}
+function onlRoom(){if(LB.tab!=="salon"||!$("hm"))return mrClose();const T=mrTable();if(!T)return mrClose();
+ const me=ONL.id,ms=T.seats.findIndex(x=>x&&x.id===me),own=T.owner===me,r=ms>=0?ms:0,P=["kb","kr","kt","kl"];
+ const team=T.mode==="team",dolu=T.seats.filter(x=>x&&x.id).length;
+ MRDL=T.autoIn>0?Date.now()+T.autoIn:0;
+ const seat=(x,i)=>{const pos=P[(i-r+4)%4],tm=team?`<small>${i%2===0?"1. takım":"2. takım"}</small>`:"";
+  if(!x)return `<div class="ms ${pos} bos on" onclick="onlSit('${T.id}',${i})"><div class="ava">＋</div><div class="nm">${i+1}. koltuk<small>${ms>=0?"Buraya geç":"Otur"}</small>${tm}</div></div>`;
+  const o=x.id===T.owner,sen=x.id===me;
+  return `<div class="ms ${pos}${sen?" ben":""}"><div class="ava">${o?'<i class="crw">👑</i>':""}${esc(x.av||"🙂")}${own&&!sen&&x.id?`<button class="kk" title="Masadan çıkar" onclick="onlKick('${T.id}',${i})">✕</button>`:""}</div><div class="nm">${esc(x.name)}${sen?" (sen)":""}<small>${i+1}. koltuk${o?" · masa başkanı":""}${x.away?" · bağlantı yok":""}</small>${tm}</div></div>`};
+ const stt=MRDL?`<div class="stt go" id="mrcd">Herkes oturdu · oyun ${Math.ceil(T.autoIn/1000)} sn içinde başlıyor</div>`:`<div class="stt">${ms<0?"Boş bir koltuğa dokunup otur":dolu<4?`Oyuncular bekleniyor (${dolu}/4)`:"Oyun başlıyor…"}</div>`;
+ const act=ms<0?`<button class="bk" onclick="LB.tid=null;mrClose();lobby()">Salona dön</button>`:own?`<button onclick="onlBegin()">Oyunu başlat<small>${dolu<4?"Boş koltuklara bot oturur":"Hemen başlat"}</small></button>`:`<div class="wait">Masa başkanı başlatacak<br><small>4 kişi olunca oyun kendiliğinden başlar</small></div>`;
+ let R=$("mroom");if(!R){R=document.createElement("div");R.id="mroom";document.body.appendChild(R)}
+ R.innerHTML=`<div class="mtop"><button onclick="mrLeave()">‹ ${ms>=0?"Masadan ayrıl":"Geri"}</button><span class="mtt">${esc(ONL.salon.name||"")} · Masa ${esc(T.id)}</span><span style="width:120px"></span></div>
+ <div class="tbl"><div class="felt"><b class="ti">${team?"Eşli oyun (1+3 / 2+4)":"Tekli oyun"}</b><div class="ru">${T.bet?"Bahis "+fmtC(T.bet)+" 🪙":"Bahissiz"} · ${T.hands||9} el · ${T.assist?"yardımlı":"yardımsız"} · ${T.r1===false?"ilk turda açılabilir":"ilk tur açılmaz"}</div>${stt}</div>${T.seats.map(seat).join("")}</div><div class="mact">${act}</div>`;
+ clearInterval(MRI);MRI=MRDL?setInterval(()=>{const e=$("mrcd");if(!e||!MRDL){clearInterval(MRI);return}const k=Math.max(0,Math.ceil((MRDL-Date.now())/1000));e.textContent=k?`Herkes oturdu · oyun ${k} sn içinde başlıyor`:"Oyun başlıyor…"},250):null}
+function mrLeave(){const S=ONL.salon,T=S&&S.tables.find(t=>t.id===LB.tid),me=ONL.id;if(T&&T.seats.some(x=>x&&x.id===me)){LB.left=T.id;onlStand()}LB.tid=null;mrClose();lobby()}
 function onlKick(tid,i){onlSend({t:"kick",table:tid,seat:i})}
 function onlStand(){onlSend({t:"stand"})}
 function onlBegin(){onlSend({t:"tstart"})}
@@ -925,7 +974,7 @@ function homeWide(){const L=lvl(),un=PR.nt.filter(x=>!x.r).length,um=PR.ms.filte
  <div class="bar"><div class="pn" onclick="go('friends')"><span>👥</span></div><div class="pn" onclick="go('settings')"><span>⚙️</span></div><div class="pn" onclick="go('board')"><span>🏆</span>Liderlik</div><div class="pn" onclick="go('msgs')"><span>✉️</span>Mesaj${um?`<i>${um}</i>`:""}</div><div class="pn" onclick="go('notifs')"><span>🔔</span>Bildirim${un?`<i>${un}</i>`:""}</div><div class="pn gr" onclick="go('store')"><span>🛒</span>Mağaza</div></div>
  </div>`}
 setInterval(()=>{const e=$("h2t");if(!e)return;const n=new Date(),m=new Date(n);m.setHours(24,0,0,0);const d=Math.max(0,m-n)/1000|0,f=x=>String(x).padStart(2,"0");e.textContent=f(d/3600|0)+":"+f(d/60%60|0)+":"+f(d%60)},500);
-function lobby(){const o=$("hm");if(!o)return;const tab=LB.tab,T=LB.mode==="team",un=PR.nt.filter(x=>!x.r).length,um=PR.ms.filter(x=>!x.r).length,L=lvl(),st=stats();
+function lobby(){const o=$("hm");if(!o){mrClose();return}if(LB.tab!=="salon")mrClose();const tab=LB.tab,T=LB.mode==="team",un=PR.nt.filter(x=>!x.r).length,um=PR.ms.filter(x=>!x.r).length,L=lvl(),st=stats();
  if(tab==="home"&&matchMedia(WIDE).matches){o.classList.add("home2");o.innerHTML=homeWide();return}o.classList.remove("home2");
  const back=tab==="salon"?(ONL.kind==="lan"?"lan":"online"):"home";let body="";
  const tile=(ic,lb,t,n)=>`<button onclick="go('${t}')"><span>${ic}</span>${lb}${n?`<i class="bdg">${n}</i>`:""}</button>`;
@@ -944,7 +993,7 @@ function lobby(){const o=$("hm");if(!o)return;const tab=LB.tab,T=LB.mode==="team
   body=`<div style="text-align:center"><div class="pa xl" style="--ps:96px;margin:0 auto 6px;cursor:default;${paStyle(0)}">${esc(PR.av)}</div><button class="p" onclick="pickPhoto()">📷 Fotoğraf yükle</button>${PR.photo?'<button onclick="delPhoto()">Kaldır</button>':""}<p class="sm">Fotoğraf bu cihazda saklanır; çevrimiçi oyunda diğer oyunculara görünür.</p></div><div class="avg">${AVS.filter(a=>PR.own.av[a]).map(a=>`<button class="${PR.av===a?"p":""}" onclick="useIt('av','${a}')">${a}</button>`).join("")}</div><input value="${esc(PR.name)}" maxlength="14" onchange="PR.name=this.value.trim()||PR.name;savePR();lobby()"><div class="sg"><div><b>${st.g}</b>oyun</div><div><b>${st.w}</b>galibiyet</div><div><b>${st.b===null?"–":st.b}</b>en iyi ceza</div><div><b>${st.g?Math.round(st.t/st.g):"–"}</b>ort. ceza</div><div><b>${L.l}</b>seviye</div><div><b>${PR.chips}</b>çip</div></div><h3>Rozetler</h3>`+bd.map(b=>`<div class="li"><span>${b[1]?"✅":"🔒"} ${b[0]}</span></div>`).join("")}
  else if(tab==="online")body=onlOnlineView();
  else if(tab==="lan")body=onlLanView();
- else if(tab==="salon")body=onlSalonView();
+ else if(tab==="salon"){body=onlSalonView();setTimeout(onlRoom,0)}
  else if(tab==="rules")body=`<div class="sm" style="font-size:13px;line-height:1.55">${RULES_NEW}${RULES_HTML}</div>`;
  else if(tab==="settings"){body=`<div class="li"><span>Ses</span><button onclick="togSnd();lobby()">${mute?"Kapalı":"Açık"}</button></div><div class="li"><span>Masa rengi</span><button onclick="togTh();lobby()">${THN[th]}</button></div><div class="li"><span>Deneme botları <small>(ceza taşı atar, ihbar etmez)</small></span><button onclick="togDumb();lobby()">${DUMB?"Açık":"Kapalı"}</button></div><div class="li"><span>Günlük bonus</span><small>her gün +2000 🪙</small></div><button style="margin-top:10px" onclick="resetAll()">${LB.rst?"Emin misin? Tekrar dokun":"Verileri sıfırla"}</button><p class="sm">Çip, profil ve istatistikler yalnızca bu tarayıcıda saklanır.</p>`}
  const title={home:"",online:"Online oyna",bots:"Botlarla oyna",lan:"Ağda oyna",salon:ONL.salon?ONL.salon.name:"Salon",friends:"Arkadaşlar",board:"Liderlik tabloları",store:"Mağaza",msgs:"Mesajlar",notifs:"Bildirimler",ads:"Ücretsiz coin",profile:"Profil",rules:"Kurallar",settings:"Ayarlar"}[tab]||"";
@@ -1146,7 +1195,7 @@ function onlSrvHumans(){return ONLG?ONLG.seats.filter(p=>!p.bot||p.away).length:
 function onlSrvAfterEnd(){const fin=G.hand>=LH();ONLG.rdy=new Set();ONLG.rdyHand=G.hand;setTimeout(()=>{if(!ONLG||!G||!G.over)return;if(fin&&typeof __fin==="function")__fin();else nextHand()},fin?25000:15000)}
 
 // ================= OYUNCU TARAFI (telefon / tarayıcı) =================
-function onlGo(from,d){const me=(d.seats||[]).findIndex(p=>p.id===ONL.id);if(me<0)return;
+function onlGo(from,d){mrClose();const me=(d.seats||[]).findIndex(p=>p.id===ONL.id);if(me<0)return;
  ONLG={host:false,hostId:from,me,seats:d.seats,mode:d.mode,bet:d.bet,seq:0,my:false,code:d.table||(ONLG&&ONLG.code)||onlLast()};onlSeats();
  if(ONLG.code)onlLast(ONLG.code);const o=$("hm");if(o)o.remove();closeOv();toast("Online masa")}
 function onlSt(from,d){if(!ONLG||ONLG.host||from!==ONLG.hostId)return;
@@ -1248,10 +1297,9 @@ function onlSalonView(){const S=ONL.salon;if(!S)return '<p class="sm">Salon yük
  S.tables.forEach(t=>{const own=t.owner===me,mine=t.seats.some(x=>x&&x.id===me);
   h+=`<div style="border:1px solid #c9a45a66;border-radius:10px;padding:8px;margin:8px 0;background:#0003"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><b>Masa ${esc(t.id)}</b><small>${t.mode==="team"?"Eşli (1+3 / 2+4)":"Tekli"} · ${t.bet?"bahis "+fmtC(t.bet)+" 🪙":"bahissiz"} · ${t.hands||9} el · ${t.assist?"yardımlı":"yardımsız"} · ${t.r1===false?"ilk turda açılabilir":"ilk tur açılmaz"}${t.started?' · <b style="color:#7be25a">oyun sürüyor</b>':""}</small></div><div class="g2" style="margin-top:6px">`+
   t.seats.map((x,i)=>{const lab=(i+1)+". koltuk";
-   if(!x)return `<button ${t.started?"disabled":""} onclick="onlSit('${t.id}',${i})">${lab}<small>${t.started?"boş":"Otur"}</small></button>`;
-   if(x.bot&&!x.id&&!x.away)return `<button disabled>${lab}<small>${esc(x.name||"Bot")}</small></button>`;
-   return `<div class="li" style="margin:0"><div>${esc(x.av||"🙂")} ${esc(x.name)}${x.id===t.owner?" 👑":""}${x.id===me?" <small>(sen)</small>":""}<small>${lab}${x.away?" · bağlantı yok":""}</small></div>${own&&x.id!==me?`<button onclick="onlKick('${t.id}',${i})">Çıkar</button>`:""}</div>`}).join("")+`</div>`+
-  (mine&&!t.started?`<div class="g2" style="margin-top:6px">${own?`<button class="p" onclick="onlBegin()">Oyunu başlat<small>Boş koltuklara bot oturur</small></button>`:'<button disabled>Masa sahibi başlatacak</button>'}<button onclick="onlStand()">Masadan kalk</button></div>`:"")+`</div>`});
+   if(!x)return `<div class="li" style="margin:0;opacity:.7"><div>${t.started?"🤖 Bot":"— boş —"}<small>${lab}</small></div></div>`;
+   return `<div class="li" style="margin:0"><div>${esc(x.av||"🙂")} ${esc(x.name)}${x.id===t.owner?" 👑":""}${x.id===me?" <small>(sen)</small>":""}<small>${lab}${x.away?" · bağlantı yok":""}</small></div></div>`}).join("")+`</div>`+
+  (!t.started&&t.seats.some(x=>!x)?`<button class="p" style="display:block;width:100%;margin-top:6px" onclick="LB.tid='${t.id}';lobby()">Masaya otur<small>Masa açılır, koltuğunu orada seçersin</small></button>`:"")+`</div>`});
  return h}
 // ---- açmayı geri al: açtığın turda taş atmadan önce yere indirdiğin perleri ıstakana geri çekebilirsin ----
 let OPN=null;

@@ -138,7 +138,7 @@ function lobbyFor(c) {
 }
 let lobT = null;
 function lobbyAll() { if (lobT) return; lobT = setTimeout(() => { lobT = null; clients.forEach(c => { if (c.hello && !c.table) send(c, lobbyFor(c)); }); }, 300); }
-function tablePub(t) { return { id: t.id, owner: t.owner, mode: t.mode, bet: t.bet, r1: t.opt ? t.opt.r1 : true, assist: !!(t.opt && t.opt.assist), hands: (t.opt && t.opt.hands) || 9, started: !!(t.game && !t.game.dead), seats: t.seats.map((x, i) => x ? { id: x.id, name: x.name, av: x.av, away: !x.id, bot: x.bot || false } : (t.game && !t.game.dead ? { bot: true, name: "Bot 🤖" } : null)) }; }
+function tablePub(t) { return { id: t.id, owner: t.owner, mode: t.mode, bet: t.bet, r1: t.opt ? t.opt.r1 : true, assist: !!(t.opt && t.opt.assist), hands: (t.opt && t.opt.hands) || 9, started: !!(t.game && !t.game.dead), autoIn: t.autoAt ? Math.max(0, t.autoAt - Date.now()) : 0, seats: t.seats.map((x, i) => x ? { id: x.id, name: x.name, av: x.av, away: !x.id, bot: x.bot || false, j: x.j || 0 } : (t.game && !t.game.dead ? { bot: true, name: "Bot 🤖" } : null)) }; }
 function salonFor(c, id) {
   const s = salonInfo(id); if (!s) return null; const l = L_(id);
   const o = { t: "salon", s: { id, name: s.name, min: s.min, max: s.max, bets: s.bets, priv: s.priv, local: !!s.local, tables: [...l.tables.values()].map(tablePub), viewers: l.viewers.size } };
@@ -165,6 +165,14 @@ function enter(c, id) {
 function exitSalon(c) { if (!c.salon) return; standUp(c, true); L_(c.salon).viewers.delete(c); salonAll(c.salon); c.salon = null; }
 
 // ===== MASALAR =====
+// masa başkanı ayrılınca başkanlık masaya en erken katılmış oyuncuya geçer
+function nextOwner(t) { const h = t.seats.filter(x => x && x.id).sort((a, b) => (a.j || 0) - (b.j || 0))[0]; if (h) { t.owner = h.id; t.ownerTok = h.tok; } return h; }
+// dört koltuk da gerçek oyuncuyla dolarsa oyun 5 sn içinde kendiliğinden başlar
+function autoCheck(t) {
+  const full = !(t.game && !t.game.dead) && t.seats.every(x => x && x.id);
+  if (full && !t.autoT) { t.autoAt = Date.now() + 5000; t.autoT = setTimeout(() => { t.autoT = null; t.autoAt = 0; if (L_(t.sid).tables.get(t.id) === t && !(t.game && !t.game.dead) && t.seats.every(x => x && x.id)) beginTable(t); else salonAll(t.sid); }, 5000); }
+  else if (!full && t.autoT) { clearTimeout(t.autoT); t.autoT = null; t.autoAt = 0; }
+}
 function tableOf(c) { if (!c.salon || !c.table) return null; return L_(c.salon).tables.get(c.table) || null; }
 function seatOf(t, c) { return t.seats.findIndex(x => x && x.id === c.id); }
 function createTable(c, m) {
@@ -172,7 +180,7 @@ function createTable(c, m) {
   const bet = s.bets.includes(+m.bet) ? +m.bet : s.bets[0], mode = m.mode === "team" ? "team" : "solo";
   if (bet && c.chips < bet) return err(c, "Bu bahis için yeterli çipin yok.");
   standUp(c, true);
-  const t = { id: rid(4), sid: c.salon, owner: c.id, ownerTok: c.tok, mode, bet, opt: { r1: m.r1 !== false, assist: !!m.assist, hands: [1, 5, 9].includes(+m.hands) ? +m.hands : 9 }, seats: [null, null, null, null], game: null, toks: [null, null, null, null] };
+  const t = { id: rid(4), sid: c.salon, owner: c.id, ownerTok: c.tok, mode, bet, opt: { r1: m.r1 !== false, assist: !!m.assist, hands: [1, 5, 9].includes(+m.hands) ? +m.hands : 9 }, seats: [null, null, null, null], game: null, toks: [null, null, null, null], jn: 0 };
   L_(c.salon).tables.set(t.id, t);
   sit(c, { table: t.id, seat: 0 });
 }
@@ -183,23 +191,23 @@ function sit(c, m) {
   if (t.seats[i]) return err(c, "Bu koltuk dolu.");
   if (t.bet && c.chips < t.bet) return err(c, "Bu masanın bahsi için yeterli çipin yok.");
   if (c.table && c.table !== t.id) standUp(c, true);
-  const cur = seatOf(t, c); if (cur >= 0) t.seats[cur] = null;
-  t.seats[i] = { id: c.id, tok: c.tok, name: c.name, av: c.av }; c.table = t.id;
+  const cur = seatOf(t, c), j = cur >= 0 ? t.seats[cur].j : ++t.jn; if (cur >= 0) t.seats[cur] = null;
+  t.seats[i] = { id: c.id, tok: c.tok, name: c.name, av: c.av, j }; c.table = t.id;
   if (!t.seats.some(x => x && x.id === t.owner)) { t.owner = c.id; t.ownerTok = c.tok; }
-  salonAll(t.sid);
+  autoCheck(t); salonAll(t.sid);
 }
 // masadan kalk; quit=false ise oyun sürüyorsa koltuk geri dönebilmek için saklanır
 function standUp(c, quit) {
   const t = tableOf(c); c.table = null; if (!t) return;
   const i = seatOf(t, c); if (i < 0) return;
   if (t.game && !t.game.dead) {
-    if (quit) { t.toks[i] = null; t.seats[i] = null; } else { t.seats[i].id = null; }
+    if (quit) { t.toks[i] = null; t.seats[i] = null; if (t.owner === c.id) nextOwner(t); } else { t.seats[i].id = null; }
     gameCall(t, `onlSrvGone(${i},${!!quit})`);
     if (!t.toks.some(x => x)) closeTable(t);
   } else {
     t.seats[i] = null;
-    if (!t.seats.some(x => x)) { L_(t.sid).tables.delete(t.id); }
-    else if (t.owner === c.id) { const n = t.seats.find(x => x); t.owner = n.id; t.ownerTok = n.tok; }
+    if (!t.seats.some(x => x)) { if (t.autoT) clearTimeout(t.autoT); L_(t.sid).tables.delete(t.id); }
+    else { if (t.owner === c.id) nextOwner(t); autoCheck(t); }
   }
   salonAll(t.sid);
 }
@@ -209,7 +217,7 @@ function kick(c, m) {
   const i = +m.seat, x = t.seats[i]; if (!x || x.id === c.id) return;
   const v = x.id && [...clients].find(k => k.id === x.id);
   if (v) { send(v, { t: "kicked", x: "Masa sahibi seni masadan çıkardı." }); standUp(v, true); }
-  else { t.seats[i] = null; if (t.game && !t.game.dead) { t.toks[i] = null; gameCall(t, `onlSrvGone(${i},true)`); if (!t.toks.some(y => y)) closeTable(t); } }
+  else { t.seats[i] = null; autoCheck(t); if (t.game && !t.game.dead) { t.toks[i] = null; gameCall(t, `onlSrvGone(${i},true)`); if (!t.toks.some(y => y)) closeTable(t); } }
   salonAll(t.sid);
 }
 function closeTable(t) { if (t.game) { t.game.dead = true; t.game = null; } L_(t.sid).tables.delete(t.id); salonAll(t.sid); }
@@ -217,10 +225,15 @@ function startTable(c) {
   const t = tableOf(c); if (!t) return err(c, "Önce bir masaya otur.");
   if (t.owner !== c.id) return err(c, "Oyunu masayı kuran oyuncu başlatır.");
   if (t.game && !t.game.dead) return;
+  beginTable(t, c);
+}
+// oyunu başlat: boş koltuklara bot oturur
+function beginTable(t, c) {
+  if (t.autoT) { clearTimeout(t.autoT); t.autoT = null; } t.autoAt = 0;
   const bots = ["Hasan", "Ayşe", "Mehmet"], BAV = { Hasan: "🦊", "Ayşe": "👑", Mehmet: "🐯" }; let bi = 0;
   const seats = t.seats.map(x => { if (x) return { id: x.id, name: x.name, av: x.av || "🙂", bot: false }; const bn = bots[bi++]; return { id: null, name: bn + " 🤖", bn, av: BAV[bn], bot: true }; });
   t.toks = t.seats.map(x => x ? (x.tok || "x" + x.id) : null);
-  try { t.game = newGame(seats, t.toks, t.mode, t.bet, t.opt); } catch (e) { console.error("oyun başlatılamadı:", e && e.stack || e); t.game = null; return err(c, "Oyun başlatılamadı."); }
+  try { t.game = newGame(seats, t.toks, t.mode, t.bet, t.opt); } catch (e) { console.error("oyun başlatılamadı:", e && e.stack || e); t.game = null; return c ? err(c, "Oyun başlatılamadı.") : salonAll(t.sid); }
   t.game.onFin = () => finishTable(t);
   seats.forEach(s => { const p = s.id && [...clients].find(k => k.id === s.id); if (p) send(p, { t: "msg", from: "srv", data: { k: "go", seats, mode: t.mode, bet: t.bet, table: t.id, salon: t.sid } }); });
   salonAll(t.sid);
@@ -230,7 +243,7 @@ function finishTable(t) {
   if (t.game) { t.game.dead = true; t.game = null; }
   t.seats = t.seats.map(x => x && x.id ? x : null);
   if (!t.seats.some(x => x)) { L_(t.sid).tables.delete(t.id); }
-  else if (!t.seats.some(x => x && x.id === t.owner)) { const n = t.seats.find(x => x); t.owner = n.id; t.ownerTok = n.tok; }
+  else if (!t.seats.some(x => x && x.id === t.owner)) nextOwner(t);
   t.seats.forEach(x => { const p = x && [...clients].find(k => k.id === x.id); if (p) send(p, { t: "msg", from: "srv", data: { k: "fin" } }); });
   salonAll(t.sid);
 }
