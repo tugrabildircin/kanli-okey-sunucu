@@ -430,7 +430,7 @@ function render(){
  const pbOK=!!(G.must&&mine&&ph==="play"&&(me.rack.includes(G.must)||pend.some(x=>x.tiles.includes(G.must))));
  const ipn=ipAllOK(),ipB=()=>B("Çift işle · "+ipn+" çift",()=>islemPairAsk(islemPairsTo),"p",false);
  if(ipn&&!me.pairOpen)ipB();else if(ipOK())B("Çift işle",islemPairAsk,"p",false);else B((me.open?"Çift koy":"Çift aç")+(rs.c?" · "+yan(rs.c):""),()=>autoOpen(true),"p",!(mine&&ph==="play"&&rs.c>0&&!(me.open&&!me.pairOpen)));
- if(ISTK.length&&mine&&ph==="play"&&!pbOK)B("İşlemeyi geri al",undoIslem,"p",false);else B("Taşı geri koy",putBack,"p",!pbOK||!!G.cm);
+ if(ISTK.length&&mine&&ph==="play"&&!pbOK)B("İşlemeyi geri al",undoIslem,"p",false);else if(typeof opnOK==="function"&&opnOK())B("Açmayı geri al",undoOpen,"p",false);else B("Taşı geri koy",putBack,"p",!pbOK||!!G.cm);
  B("Geri topla",()=>onlPendUndo(),"p",!pend.length);
  if(ipn&&me.pairOpen)ipB();else B((me.open?"Seri koy":"Seri aç")+(rs.m?" · "+yan(rs.m):""),()=>autoOpen(false),"p",!(mine&&ph==="play"&&rs.m>0&&!me.pairOpen));
  B("Taşları işle",autoIslem,"p",!(mine&&ph==="play"&&me.open&&!mustR&&me.rack.some(t=>effMark(t)===3)));
@@ -1253,4 +1253,17 @@ function onlSalonView(){const S=ONL.salon;if(!S)return '<p class="sm">Salon yük
    return `<div class="li" style="margin:0"><div>${esc(x.av||"🙂")} ${esc(x.name)}${x.id===t.owner?" 👑":""}${x.id===me?" <small>(sen)</small>":""}<small>${lab}${x.away?" · bağlantı yok":""}</small></div>${own&&x.id!==me?`<button onclick="onlKick('${t.id}',${i})">Çıkar</button>`:""}</div>`}).join("")+`</div>`+
   (mine&&!t.started?`<div class="g2" style="margin-top:6px">${own?`<button class="p" onclick="onlBegin()">Oyunu başlat<small>Boş koltuklara bot oturur</small></button>`:'<button disabled>Masa sahibi başlatacak</button>'}<button onclick="onlStand()">Masadan kalk</button></div>`:"")+`</div>`});
  return h}
+// ---- açmayı geri al: açtığın turda taş atmadan önce yere indirdiğin perleri ıstakana geri çekebilirsin ----
+let OPN=null;
+(function(){const wrapO=f=>function(){const me=G&&G.p?G.p[0]:null,ok=me&&!me.open&&G.turn===0&&G.phase==="play"&&!G.over;let c=null,na=0;
+  if(ok){try{c=structuredClone({g:G,pend})}catch(e){}na=typeof ONLG!=="undefined"&&ONLG&&ONLG.acts?ONLG.acts.length:0}
+  const r=f.apply(this,arguments);if(c&&G&&G.p&&G.p[0].open&&!G.over){c.g.marks=G.marks;OPN={key:istkKey(),c,na};render()}return r};
+ autoOpen=wrapO(autoOpen);commit=wrapO(commit)})();
+function opnOK(){if(!OPN||!G||!G.p||G.over||G.turn!==0||G.phase!=="play"||OPN.key!==istkKey())return false;const me=G.p[0];return !!(me.open&&me.openT===me.turns)}
+function undoOpen(){if(!opnOK())return;
+ if(typeof ONLG!=="undefined"&&ONLG&&ONLG.acts&&ONLG.acts.slice(OPN.na).some(a=>a.a==="rp")){G.log="Ceza yazdıktan sonra açılış geri alınamaz.";return render()}
+ const s=OPN;OPN=null;ISTK=[];G=onlKeep(s.c.g,G);pend=s.c.pend;sel=new Set();if(typeof TM!=="undefined"&&TM)TM.g=G;
+ if(typeof ONLG!=="undefined"&&ONLG&&ONLG.acts)ONLG.acts.length=Math.min(ONLG.acts.length,s.na);
+ if(pend.length)onlPendUndo();
+ G.log="Açılış geri alındı; perlerin ıstakana döndü. Farklı dizip yeniden açabilirsin.";render()}
 </script></body></html>
