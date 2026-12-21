@@ -407,6 +407,7 @@ body{background-color:#0a2a2e!important}body[data-th="1"]{background-color:#2a0a
 #dealfx{position:fixed;inset:0;z-index:150;cursor:pointer}
 #dealfx .dt{position:fixed;left:0;top:0;width:30px;height:40px;margin:-20px 0 0 -15px;border-radius:5px;background:linear-gradient(#fffaf0,#e9dcbc);border:1px solid #b9a77a;box-shadow:2px 2px 0 #d8c89c,4px 4px 0 #c9b78a,0 6px 10px #0007;transition:transform .34s cubic-bezier(.25,.7,.3,1),opacity .2s .26s;will-change:transform}
 #dealfx .dt.one{width:var(--tw,30px);height:var(--th,40px);margin:calc(var(--th,40px)/-2) 0 0 calc(var(--tw,30px)/-2);box-shadow:0 4px 8px #0007;opacity:1!important}
+#dealfx .dt.sg{width:24px;height:32px;margin:-16px 0 0 -12px;box-shadow:0 4px 8px #0007}
 #dealfx .sk{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);font:600 12px system-ui;color:#fff;background:#0008;padding:4px 12px;border-radius:12px;opacity:.85}
 #mid .t.pop{animation:dpop .5s ease-out}
 @keyframes dpop{0%{transform:rotateY(90deg) scale(.6)}60%{transform:rotateY(0) scale(1.25)}100%{transform:scale(1)}}
@@ -455,7 +456,7 @@ function deal(){
  for(let k=0;k<4;k++)for(let i=0;i<(k===G.start?15:14);i++)G.p[k].rack.push(G.deck.pop());
  G.table=[];G.flags=[null,null,null,null];G.plog=[];G.turn=G.start;G.phase=G.start===0?"discardOnly":"bot";G.maxOpen=0;G.must=null;G.touched=new Set();G.sides=new Map();G.okPlaced=new Set();G.over=false;G.lastDisc=null;G.marks={};G.pq=[];
  G.log=big?"Büyük el: gösterge yok, sahte okeyler joker.":"Gösterge "+COL[G.ind.c]+" "+G.ind.n+" → okey "+COL[G.ok.c]+" "+G.ok.n;
- sel.clear();pend=[];render();if(G.turn!==0||(ONLG&&ONLG.srv))setTimeout(botTurn,2100)}
+ sel.clear();pend=[];render();if(G.turn!==0||(ONLG&&ONLG.srv))setTimeout(botTurn,2900)}
 function tileEl(t,sm,pub){const e=document.createElement("div");const f=fc(t);
  e.className="t"+(sm?" s":"")+" c"+(f.c??1);
  if(t.f&&G.big){e.className="t"+(sm?" s":"")+" c1";e.innerHTML="★<i>"+(pub?"joker":"")+"</i>"}
@@ -1445,11 +1446,11 @@ function dealStart(){dealEnd();const me=G.p[0],order=me.slots.map((t,i)=>t?i:-1)
   t.style.transitionDuration=ms+"ms";t.style.transform=`translate(${b.x}px,${b.y}px) rotate(${rot}deg)`;DEAL.timers.push(setTimeout(()=>{t.remove();done&&done()},ms))};
  // senin taşların: her taş ıstakada oturacağı yuvaya ayrı ayrı uçar, varınca orada belirir
  const slotPos=i=>ctr(document.querySelector(`#rack .slot[data-i="${i}"]`))||to(0);
- const chunks=[4,4,3,3],step=85;let n=0;
- for(let r=0;r<4;r++)for(let j=0;j<4;j++){const k=(G.start+j)%4,cnt=chunks[r]+(r===3&&k===G.start?me.rack.length-14:0),d=n++*step;
-  DEAL.timers.push(setTimeout(()=>{if(!DEAL)return;try{snd([300+k*40],.025)}catch(e){}
-   if(k!==0){const a=to(k);fly("dt",from,{x:a.x+(Math.random()-.5)*24,y:a.y+(Math.random()-.5)*12},(Math.random()-.5)*30,340);return}
-   for(let i=0;i<cnt&&DEAL.idx<DEAL.order.length;i++){const si=DEAL.order[DEAL.idx++];
-    DEAL.timers.push(setTimeout(()=>{if(!DEAL)return;fly("dt one",from,slotPos(si),0,320,()=>{if(!DEAL)return;DEAL.shown.add(si);dealMask()})},i*28))}},d))}
- DEAL.timers.push(setTimeout(dealEnd,n*step+420))}
+ // tek tek dağıtım: deste sırayla her oyuncuya birer taş verir (başlayan 15, diğerleri 14 taş)
+ const step=36,cntOf=k=>k===0?DEAL.order.length:G.p[k].rack.length;let n=0;
+ for(let r=0;r<15;r++)for(let j=0;j<4;j++){const k=(G.start+j)%4;if(r>=cntOf(k))continue;const d=n++*step;
+  DEAL.timers.push(setTimeout(()=>{if(!DEAL)return;if(n<80&&(r%2===0))try{snd([300+k*40],.02)}catch(e){}
+   if(k!==0){const a=to(k);fly("dt sg",from,{x:a.x+(Math.random()-.5)*20,y:a.y+(Math.random()-.5)*10},(Math.random()-.5)*30,300);return}
+   if(DEAL.idx>=DEAL.order.length)return;const si=DEAL.order[DEAL.idx++];fly("dt one",from,slotPos(si),0,300,()=>{if(!DEAL)return;DEAL.shown.add(si);dealMask()})},d))}
+ DEAL.timers.push(setTimeout(dealEnd,n*step+380))}
 </script></body></html>
