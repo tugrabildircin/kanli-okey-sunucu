@@ -393,7 +393,7 @@ body{background-color:#0a2a2e!important}body[data-th="1"]{background-color:#2a0a
 .tgrid .mt{position:relative;height:70px;margin:2px 0}
 .tgrid .mt .fl{position:absolute;left:26%;right:26%;top:22%;bottom:22%;border-radius:8px;background:radial-gradient(#21786a,#134a44);border:2px solid #c9a45a;display:flex;align-items:center;justify-content:center;font:800 12px system-ui}
 .tgrid .mt .st{position:absolute;width:26px;height:26px;border-radius:50%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;font-size:15px;background:radial-gradient(#ffe9a6,#d39b22);border:2px solid #f6e3a8}
-.tgrid .mt .st.e{background:#0005;border:2px dashed #c9a45a99}.tgrid .mt .st.b{background:#3a4a52;border-color:#8aa}
+.tgrid .mt .st.e{background:#0005;border:2px dashed #c9a45a99;color:#f1d9a3;font-weight:900}.tgrid .mt .st.e.on{cursor:pointer}.tgrid .mt .st.e.on:hover,.tgrid .mt .st.e.on:active{background:#c9a45a55;border-style:solid;transform:translate(-50%,-50%) scale(1.15)}.tgrid .mt .st.b{background:#3a4a52;border-color:#8aa}
 .tgrid .mt .s0{left:50%;top:88%}.tgrid .mt .s1{left:88%;top:50%}.tgrid .mt .s2{left:50%;top:12%}.tgrid .mt .s3{left:12%;top:50%}
 .tgrid .tc .ru{font-size:11px;opacity:.85;line-height:1.3}
 .h2.wd .card{width:1392px;margin-left:-696px}
@@ -971,6 +971,8 @@ setInterval(()=>{try{if(ONL.ws&&ONL.ws.readyState===1)ONL.ws.send('{"t":"ping"}'
 // ---- salon / masa işlemleri ----
 function onlEnter(id){ONL.msg="";onlSend({t:"enter",salon:id})}
 function onlCreateTable(){const s=ONL.salon;if(!s)return;LB.tcOpen=false;LB.tid=null;const bet=s.bets.includes(LB.tbet)?LB.tbet:s.bets[0];onlSend({t:"tcreate",mode:LB.tmode==="team"?"team":"solo",bet,r1:LB.r1!==false,assist:!!LB.assist,hands:LB.hands||9})}
+// salondaki masa kartında boş koltuğa dokununca doğrudan oturulur, masa odası açılır
+function salSit(tid,i){const S=ONL.salon,t=S&&S.tables.find(x=>x.id===tid);if(!t||t.started||t.seats[i])return;if(t.bet&&PR.chips<t.bet)return toast("Bu masanın bahsi için yeterli çipin yok.");LB.tid=tid;onlSit(tid,i)}
 function onlSit(tid,i){if(LB.left===tid)LB.left=null;onlSend({t:"sit",table:tid,seat:i})}
 // ---- masa odası ----
 let MRDL=0,MRI=null;
@@ -1397,7 +1399,7 @@ function onlSalonView(){const S=ONL.salon;if(!S)return '<p class="sm">Salon yük
  h+=`<h3>Masalar (${S.tables.length})</h3><div class="tgrid"><div class="tc new" ${myT&&myT.started?'style="opacity:.5;pointer-events:none"':""} onclick="LB.openSet=true;onlCreateTable()"><span>＋</span><b>Masa aç</b><small>Kendi ayarlarınla yeni masa kur</small></div>`;
  S.tables.forEach(t=>{const mine=t.seats.some(x=>x&&x.id===me),dolu=t.seats.filter(x=>x).length,own=t.seats.find(x=>x&&x.id===t.owner);
   const stt=t.started?'<i class="g">oyunda</i>':dolu?`<i class="y">${dolu}/4</i>`:"<i>boş</i>";
-  const st=(x,i)=>`<div class="st s${i} ${x?"":t.started?"b":"e"}" title="${x?esc(x.name):""}">${x?esc(x.av||"🙂"):t.started?"🤖":""}</div>`;
+  const st=(x,i)=>!x&&!t.started?`<div class="st s${i} e on" title="${i+1}. koltuğa otur" onclick="event.stopPropagation();salSit('${t.id}',${i})">＋</div>`:`<div class="st s${i} ${x?"":"b"}" title="${x?esc(x.name):""}">${x?esc(x.av||"🙂"):"🤖"}</div>`;
   const ck=t.started?`toast('Bu masada oyun sürüyor.')`:`LB.tid='${t.id}';lobby()`;
   h+=`<div class="tc${mine?" on":""}${t.started?" run":""}" onclick="${ck}"><div class="hd"><span>Masa ${esc(t.id)}</span>${stt}</div><div class="mt"><div class="fl">${t.started?"▶":t.seats.some(x=>!x)?"Otur":"Dolu"}</div>${t.seats.map(st).join("")}</div>
   <div class="ru">${t.mode==="team"?"Eşli":"Tekli"} · ${t.bet?fmtC(t.bet)+" 🪙":"bahissiz"} · ${t.hands||9} el · ${t.assist?"yardımlı":"yardımsız"}${t.r1===false?" · ilk turda açılır":""}${own?"<br>👑 "+esc(own.name):""}</div></div>`});
