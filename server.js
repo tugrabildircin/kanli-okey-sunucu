@@ -14,11 +14,12 @@ let nextId = 1;
 // ===== SALONLAR =====
 // min/max: salona girebilmek için gereken çip aralığı (max null = üst sınır yok); bets: masa bahis seçenekleri
 const SALONS = [
-  { id: "bavul", name: "Bavullar", min: 0, max: 5000, bets: [100] },
-  { id: "amator", name: "Amatörler", min: 2000, max: 25000, bets: [500] },
-  { id: "usta", name: "Ustalar", min: 10000, max: 100000, bets: [1000] },
-  { id: "uzman", name: "Uzmanlar", min: 50000, max: 500000, bets: [5000] },
-  { id: "pro", name: "Profesyoneller", min: 250000, max: null, bets: [10000, 25000, 50000] },
+  // min/max: salonda oynanabilecek bahis aralığı (çip limiti değil); bets: masada seçilebilen bahisler
+  { id: "bavul", name: "Bavullar", min: 0, max: 5000, bets: [100, 500, 1000, 2500, 5000] },
+  { id: "amator", name: "Amatörler", min: 2000, max: 25000, bets: [2000, 5000, 10000, 25000] },
+  { id: "usta", name: "Ustalar", min: 10000, max: 100000, bets: [10000, 25000, 50000, 100000] },
+  { id: "uzman", name: "Uzmanlar", min: 50000, max: 500000, bets: [50000, 100000, 250000, 500000] },
+  { id: "pro", name: "Profesyoneller", min: 250000, max: null, bets: [250000, 500000, 1000000, 2500000] },
   { id: "yerel", name: "Yerel masa", min: 0, max: null, bets: [0, 100, 500, 1000], local: true }
 ];
 const PRIV_BETS = [0, 100, 500, 1000, 5000];
@@ -167,8 +168,8 @@ function salonAll(id) { ensureOpen(id); if (salT.has(id)) return; salT.set(id, s
 function canEnter(c, id) {
   const s = salonInfo(id); if (!s) return "Böyle bir salon yok.";
   if (s.priv) { const r = role(PRIV[id], c.tok); return r === "owner" || r === "helper" || r === "member" ? null : "Bu özel odaya girmek için istek göndermelisin."; }
-  if (c.chips < s.min) return `${s.name} için en az ${s.min.toLocaleString("tr-TR")} çip gerekiyor.`;
-  if (s.max !== null && c.chips > s.max) return `${s.name} en çok ${s.max.toLocaleString("tr-TR")} çipli oyuncular için. Daha üst bir salona geç.`;
+  // salona girmek için en düşük bahse yetecek çip yeterli; üst sınır yok
+  if (c.chips < s.bets[0]) return `${s.name} salonunda en düşük bahis ${s.bets[0].toLocaleString("tr-TR")} çip; girmek için en az bu kadar çipin olmalı.`;
   return null;
 }
 function enter(c, id) {
