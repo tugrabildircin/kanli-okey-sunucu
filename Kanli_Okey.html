@@ -423,6 +423,14 @@ header #vctl .vcb.ptt.on,header #vctl .vcb.om.on{background:linear-gradient(#e04
 #mroom .vcg .vcb{font-size:14px;padding:8px 12px}
 #mroom .ms.spk .ava,.seat.spk .av,.seat.spk img,.seat.spk .ava{box-shadow:0 0 0 4px #4fe07a,0 0 14px #4fe07a!important}
 .seat.spk{filter:drop-shadow(0 0 6px #4fe07a)}
+/* özel odalar: salonlar gibi soldan sağa kartlar */
+.h2 .sal.prow{position:static;height:auto;display:flex;gap:14px;overflow-x:auto;padding:6px 2px 14px;scroll-snap-type:x proximity}
+.h2 .sal.prow .sc{flex:0 0 232px;min-height:372px;scroll-snap-align:start}
+.h2 .sal.prow .sc.new{border-style:dashed;background:linear-gradient(180deg,#2b4a3a 0,#14281e 100%)}
+.h2 .sal.prow .sc .bdg{position:absolute;top:8px;right:8px;background:#e0473a;color:#fff;font:800 13px system-ui;border-radius:12px;padding:2px 9px}
+.h2 .sal.prow .sc input{width:92%;margin-top:10px;padding:9px;border-radius:8px;border:1px solid #c9a45a;background:#0008;color:#fff;font:600 16px system-ui;box-sizing:border-box}
+.h2 .sal.prow .sc .go.bk{background:#0009;color:#f1d9a3;box-shadow:none;font:800 15px system-ui;letter-spacing:0}
+.h2 .poth .li{margin:4px 0}
 </style></head><body><main>
 
 <div class="stage"><div class="seat" id="s2"></div>
@@ -1041,7 +1049,7 @@ function mrLeave(){MSET=null;const S=ONL.salon,T=S&&S.tables.find(t=>t.id===LB.t
 function onlKick(tid,i){onlSend({t:"kick",table:tid,seat:i})}
 function onlStand(){onlSend({t:"stand"})}
 function onlBegin(){onlSend({t:"tstart"})}
-function onlPrivCreate(){const i=$("pnm"),n=i?i.value.trim():"";if(n.length<3){toast("Oda adı en az 3 harf olmalı");return}onlSend({t:"pcreate",name:n})}
+function onlPrivCreate(){const i=$("pnm"),n=i?i.value.trim():"";if(n.length<3){toast("Oda adı en az 3 harf olmalı");return}LB.pnew=false;onlSend({t:"pcreate",name:n})}
 function onlPriv(k,o){onlSend(Object.assign({t:k,room:ONL.salon?ONL.salon.id:""},o||{}))}
 // ana sayfadaki salon kartları: sunucuya bağlıysa salona doğrudan girilir
 const SAL0=[{id:"bavul",name:"Bavullar",min:0,max:5000,bets:[100,500,1000,2500,5000]},{id:"amator",name:"Amatörler",min:2000,max:25000,bets:[2000,5000,10000,25000]},{id:"usta",name:"Ustalar",min:10000,max:100000,bets:[10000,25000,50000,100000]},{id:"uzman",name:"Uzmanlar",min:50000,max:500000,bets:[50000,100000,250000,500000]},{id:"pro",name:"Profesyoneller",min:250000,max:null,bets:[250000,500000,1000000,2500000]}];
@@ -1126,8 +1134,8 @@ function lobby(){const o=$("hm");if(!o){mrClose();return}if(LB.tab!=="salon")mrC
  else if(tab==="salon"){body=onlSalonView();setTimeout(onlRoom,0)}
  else if(tab==="rules")body=`<div class="sm" style="font-size:13px;line-height:1.55">${RULES_NEW}${RULES_HTML}</div>`;
  else if(tab==="settings"){body=`<div class="li"><span>Ses</span><button onclick="togSnd();lobby()">${mute?"Kapalı":"Açık"}</button></div><div class="li"><span>Masa rengi</span><button onclick="togTh();lobby()">${THN[th]}</button></div><div class="li"><span>Deneme botları <small>(ceza taşı atar, ihbar etmez)</small></span><button onclick="togDumb();lobby()">${DUMB?"Açık":"Kapalı"}</button></div><div class="li"><span>Günlük bonus</span><small>her gün +2000 🪙</small></div><button style="margin-top:10px" onclick="resetAll()">${LB.rst?"Emin misin? Tekrar dokun":"Verileri sıfırla"}</button><p class="sm">Çip, profil ve istatistikler yalnızca bu tarayıcıda saklanır.</p>`}
- const title={home:"",online:"Online oyna",bots:"Botlarla oyna",lan:"Ağda oyna",salon:ONL.salon?ONL.salon.name:"Salon",friends:"Arkadaşlar",board:"Liderlik tabloları",store:"Mağaza",msgs:"Mesajlar",notifs:"Bildirimler",ads:"Ücretsiz coin",profile:"Profil",rules:"Kurallar",settings:"Ayarlar"}[tab]||"";
- if(matchMedia(WIDE).matches){o.classList.add("home2");o.innerHTML=subWide(title,body,back,tab==="salon"?"wd":"");return}
+ const title={home:"",online:"Özel odalar",bots:"Botlarla oyna",lan:"Ağda oyna",salon:ONL.salon?ONL.salon.name:"Salon",friends:"Arkadaşlar",board:"Liderlik tabloları",store:"Mağaza",msgs:"Mesajlar",notifs:"Bildirimler",ads:"Ücretsiz coin",profile:"Profil",rules:"Kurallar",settings:"Ayarlar"}[tab]||"";
+ if(matchMedia(WIDE).matches){o.classList.add("home2");o.innerHTML=subWide(title,body,back,tab==="salon"||tab==="online"?"wd":"");return}
  o.innerHTML=`<div class="box lb hsb"><div class="hh"><span class="av" onclick="go('profile')" style="${PR.photo?`background:url(${PR.photo}) center/cover;font-size:0`:""}">${esc(PR.av)}</span><div class="hn"><b>${esc(PR.name)}</b><small>Seviye ${L.l}</small><div class="xp"><i style="width:${L.p}%"></i></div></div><span class="ch">🪙 ${PR.chips}</span></div>${tab!=="home"?`<button class="bk" onclick="go('${back}')">← Geri</button><h3>${title}</h3>`:""}${body}</div>`}
 {const d=new Date().toDateString();if(PR.day!==d){PR.day=d;PR.chips+=2000;savePR();addNt("Günlük bonus: +2000 🪙");setTimeout(()=>toast("Günlük bonus: +2000 🪙"),400)}}
 if(!PR.ms.length)addMs("Okey Masası","Kanlı Okey'e hoş geldin! Günlük bonus ve reklam ödülleriyle çip kazanabilirsin.");
@@ -1397,10 +1405,16 @@ function onlOnlineView(){
  const why=salWhy;
  let h=`<h3>Salonlar</h3><p class="sm">Çipin: <b>${fmtC(PR.chips)} 🪙</b> · salonun en düşük bahsine yetecek çipin varsa girebilirsin.</p>`;
  h+=L.salons.filter(s=>!s.local).map(s=>{const w=why(s);return `<div class="li"><div><b>${esc(s.name)}</b><small>${rng(s)} · ${s.players} oyuncu · ${s.tables} masa</small>${w?`<small style="color:#ffb3a8">${w}</small>`:""}</div><button class="p" ${w?"disabled":""} onclick="onlEnter('${s.id}')">Gir</button></div>`}).join("");
- h+=`<h3>Özel odalar</h3><p class="sm">Özel odaya sadece oda başkanı ya da yardımcıları isteğini kabul ederse girebilirsin. Odalar oyuncu olmasa da açık kalır.</p>`;
- const RL={owner:"👑 Başkan",helper:"⭐ Yardımcı",member:"Üye",pending:"İstek gönderildi",none:""};
- h+=L.priv.length?L.priv.map(p=>`<div class="li"><div><b>${esc(p.name)}</b><small>Başkan: ${esc(p.owner)} · ${p.members} üye · ${p.tables} masa${RL[p.role]?" · "+RL[p.role]:""}${p.req?` · <b style="color:#f0b429">${p.req} yeni istek</b>`:""}</small></div>${p.role==="none"?`<button onclick="onlSend({t:'pask',room:'${p.id}'})">İstek gönder</button>`:p.role==="pending"?'<button disabled>Bekliyor</button>':`<button class="p" onclick="onlEnter('${p.id}')">Gir</button>`}</div>`).join(""):'<p class="sm">Henüz özel oda yok.</p>';
- h+=`<div style="display:flex;gap:8px;margin-top:6px"><input id="pnm" maxlength="24" style="flex:1" placeholder="Yeni özel oda adı"><button class="p" onclick="onlPrivCreate()">Oda kur</button></div>`;
+ // özel odalar: en solda "Yeni oda oluştur", sonra kayıtlı olduğun odalar (başkan / yardımcı / üye), istek bekleyenler ve "Diğer odalar"
+ const mine=L.priv.filter(p=>["owner","helper","member"].includes(p.role)),pend=L.priv.filter(p=>p.role==="pending"),oth=L.priv.filter(p=>p.role==="none");
+ const IC={owner:["👑","#ffcf4a","#5a3d0a","Başkanısın"],helper:["⭐","#9be07a","#2a5a2a","Yardımcısın"],member:["🏠","#7fd0e0","#1f4f5e","Üyesin"],pending:["⏳","#c9a45a","#3a3a3a","İstek gönderildi"]};
+ const nm=x=>`<div class="nm" style="font-size:${Math.min(26,Math.floor(220/Math.max(6,x.length)))}px">${esc(x)}</div>`;
+ const card=p=>{const k=IC[p.role];const go=p.role==="pending";return `<div class="sc${go?" off":""}" style="--k:${k[1]};--a:${k[2]}" ${go?"":`onclick="onlEnter('${p.id}')"`}>${p.req&&p.role!=="member"?`<div class="bdg">${p.req} istek</div>`:""}<div class="ic">${k[0]}</div>${nm(p.name)}<div class="rg">${k[3]}</div><div class="bt">Başkan: ${esc(p.owner)}</div><div class="ct">👥 ${p.members} üye · ${p.tables} masa</div><div class="go">${go?"Kabul bekleniyor":"GİR"}</div></div>`};
+ const yeni=LB.pnew?`<div class="sc new" style="--k:#ffe08a"><div class="ic">🏗️</div><div class="nm" style="font-size:22px">Yeni oda</div><div class="rg">Odanın adını yaz</div><input id="pnm" maxlength="24" placeholder="Oda adı" onclick="event.stopPropagation()" onkeydown="if(event.key==='Enter')onlPrivCreate()"><div class="ct">Başkanı sen olursun; isteklere sen ve yardımcıların karar verir</div><div class="go" onclick="onlPrivCreate()">ODAYI KUR</div><div class="go bk" onclick="LB.pnew=false;lobby()">Vazgeç</div></div>`
+  :`<div class="sc new" style="--k:#ffe08a" onclick="LB.pnew=true;lobby();setTimeout(()=>{const i=$('pnm');if(i)i.focus()},50)"><div class="ic" style="font-size:80px">＋</div><div class="nm" style="font-size:19px;white-space:normal">Yeni oda oluştur</div><div class="rg">Kendi özel odanı kur</div><div class="ct">Oyuncular istekle girer; oda oyuncu olmasa da açık kalır</div><div class="go">OLUŞTUR</div></div>`;
+ const dig=`<div class="sc" style="--k:#f1d9a3;--a:#3a3a3a" onclick="LB.poth=!LB.poth;lobby()"><div class="ic">🔍</div><div class="nm" style="font-size:22px">Diğer odalar</div><div class="rg">${oth.length} oda</div><div class="bt">Kayıtlı olmadığın odalar</div><div class="ct">İstek gönder, başkan ya da yardımcı kabul edince girersin</div><div class="go">${LB.poth?"GİZLE":"GÖSTER"}</div></div>`;
+ h=`<p class="sm">Kayıtlı olduğun özel odalar · ${mine.length} oda${pend.length?" · "+pend.length+" istek bekliyor":""}</p><div class="sal prow">${yeni}${mine.map(card).join("")}${pend.map(card).join("")}${dig}</div>`;
+ if(LB.poth)h+=`<div class="poth"><h3>Diğer özel odalar</h3>${oth.length?oth.map(p=>`<div class="li"><div><b>${esc(p.name)}</b><small>Başkan: ${esc(p.owner)} · ${p.members} üye · ${p.tables} masa</small></div><button onclick="onlSend({t:'pask',room:'${p.id}'})">İstek gönder</button></div>`).join(""):'<p class="sm">Kayıtlı olmadığın başka özel oda yok.</p>'}</div>`;
  if(onlLast())h+=`<button style="margin-top:8px" onclick="onlRejoin()">↩ Son oyununa dön<small>Bağlantın koptuysa koltuğuna geri oturursun</small></button>`;
  return h}
 function onlLanView(){
@@ -1411,8 +1425,11 @@ function onlLanView(){
 function onlSalonView(){const S=ONL.salon;if(!S)return '<p class="sm">Salon yükleniyor…</p>';
  const me=ONL.id,myT=S.tables.find(t=>t.seats.some(x=>x&&x.id===me));
  let h=`<p class="sm">${S.priv?"Özel oda · başkan: "+esc(S.owner||""):S.local?"Yerel ağ masaları":salRng(S)+" çip"} · salonda ${S.viewers} kişi</p>`;
- // özel oda yönetimi
- if(S.priv&&(S.role==="owner"||S.role==="helper")){
+ // özel oda yönetimi: masalar üstte kalsın diye açılır kapanır
+ if(S.priv&&(S.role==="owner"||S.role==="helper")){const nq=(S.req||[]).length;
+  h=h.replace("</p>",` · <button style="display:inline-block;width:auto;margin:0 0 0 6px;padding:4px 12px;font-size:13px" class="${nq?"p":""}" onclick="LB.padm=!LB.padm;lobby()">⚙ Oda yönetimi${nq?" · "+nq+" yeni istek":""} ${LB.padm?"▲":"▼"}</button></p>`);
+ }
+ if(S.priv&&(S.role==="owner"||S.role==="helper")&&LB.padm){
   h+=`<h3>Giriş istekleri</h3>`+((S.req||[]).length?S.req.map(r=>`<div class="li"><div>${esc(r.name)}</div><button class="p" onclick="onlPriv('pans',{k:'${r.k}',ok:true})">Kabul</button><button onclick="onlPriv('pans',{k:'${r.k}',ok:false})">Reddet</button></div>`).join(""):'<p class="sm">Bekleyen istek yok.</p>');
   h+=`<h3>Üyeler</h3>`+((S.members||[]).length?S.members.map(m=>`<div class="li"><div>${m.helper?"⭐ ":""}${esc(m.name)}<small>${m.helper?"Yardımcı":"Üye"}</small></div>${S.role==="owner"?`<button onclick="onlPriv('phelp',{k:'${m.k}',on:${!m.helper}})">${m.helper?"Yardımcılığı al":"Yardımcı yap"}</button>`:""}${S.role==="owner"||!m.helper?`<button onclick="onlPriv('prem',{k:'${m.k}'})">Çıkar</button>`:""}</div>`).join(""):'<p class="sm">Henüz üye yok.</p>');
   if(S.role==="owner")h+=`<button style="margin-top:6px" onclick="if(LB.pdel===S.id){onlPriv('pdel');LB.pdel=null}else{LB.pdel=S.id;lobby()}">${LB.pdel===S.id?"Emin misin? Oda tamamen silinir — tekrar dokun":"Odayı sil"}</button>`.replace(/S\.id/g,"'"+S.id+"'");

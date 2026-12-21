@@ -164,7 +164,7 @@ function salonFor(c, id) {
 // her açık salonda oturulabilir en az bir masa hep açık durur; hepsi dolarsa yenisi açılır,
 // kimsenin oturmadığı fazla boş masalar (en fazla bir tane kalacak şekilde) kaldırılır
 function ensureOpen(id) {
-  const s = SALONS.find(x => x.id === id); if (!s || s.local) return;
+  const s = salonInfo(id); if (!s || s.local) return;
   const l = L_(id), ts = [...l.tables.values()], busy = t => !!(t.game && !t.game.dead);
   const joinable = ts.filter(t => !busy(t) && t.seats.some(x => !x));
   if (!joinable.length) {
