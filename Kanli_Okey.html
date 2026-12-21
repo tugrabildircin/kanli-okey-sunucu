@@ -379,6 +379,30 @@ body{background-color:#0a2a2e!important}body[data-th="1"]{background-color:#2a0a
 .h2 .sal .sc .go{margin-top:8px;width:86%;padding:8px 0;border-radius:22px;background:linear-gradient(#f2c14e,#c98b16);color:#2a1a00;font:900 20px Impact,"Arial Black",sans-serif;letter-spacing:2px;box-shadow:0 3px 0 #6b4a06}
 .h2 .sal .sc.off{filter:grayscale(.65) brightness(.8)}
 .h2 .sal .sc.off .go{background:#0008;color:#ffb3a8;font:700 13px system-ui;letter-spacing:0;box-shadow:none;padding:9px 4px}
+/* salon: masalar iki sıra halinde yan yana, sol üstte "Masa aç" */
+.tgrid{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:196px;gap:10px;overflow-x:auto;overflow-y:hidden;padding:4px 2px 10px;scroll-snap-type:x proximity}
+.tgrid .tc{scroll-snap-align:start;position:relative;border:2px solid #c9a45a77;border-radius:12px;background:linear-gradient(#22343b,#111b1f);padding:7px 8px 8px;cursor:pointer;display:flex;flex-direction:column;gap:4px;min-height:142px;box-sizing:border-box;color:#f3ead2}
+.tgrid .tc:hover{border-color:#f2c14e}
+.tgrid .tc.on{border-color:#7be25a;box-shadow:0 0 0 2px #7be25a55}
+.tgrid .tc.run{opacity:.8;cursor:default}
+.tgrid .tc.new{border:2px dashed #f2c14e;background:linear-gradient(#2b4a3a,#14281e);align-items:center;justify-content:center;text-align:center}
+.tgrid .tc.new b{font:900 22px system-ui;color:#ffe08a}.tgrid .tc.new span{font-size:40px;line-height:1;color:#ffe08a}.tgrid .tc.new small{font-size:11px;opacity:.85}
+.tgrid .tc .hd{display:flex;justify-content:space-between;align-items:center;font:800 13px system-ui}
+.tgrid .tc .hd i{font-style:normal;font-size:11px;padding:1px 7px;border-radius:9px;background:#0007}
+.tgrid .tc .hd i.g{background:#1c8a3a}.tgrid .tc .hd i.y{background:#8a6a1c}
+.tgrid .mt{position:relative;height:70px;margin:2px 0}
+.tgrid .mt .fl{position:absolute;left:26%;right:26%;top:22%;bottom:22%;border-radius:8px;background:radial-gradient(#21786a,#134a44);border:2px solid #c9a45a;display:flex;align-items:center;justify-content:center;font:800 12px system-ui}
+.tgrid .mt .st{position:absolute;width:26px;height:26px;border-radius:50%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;font-size:15px;background:radial-gradient(#ffe9a6,#d39b22);border:2px solid #f6e3a8}
+.tgrid .mt .st.e{background:#0005;border:2px dashed #c9a45a99}.tgrid .mt .st.b{background:#3a4a52;border-color:#8aa}
+.tgrid .mt .s0{left:50%;top:88%}.tgrid .mt .s1{left:88%;top:50%}.tgrid .mt .s2{left:50%;top:12%}.tgrid .mt .s3{left:12%;top:50%}
+.tgrid .tc .ru{font-size:11px;opacity:.85;line-height:1.3}
+.h2.wd .card{width:1392px;margin-left:-696px}
+.h2 .tgrid{grid-auto-columns:236px;gap:14px}
+.h2 .tgrid .tc{min-height:212px;padding:10px 12px;gap:6px}
+.h2 .tgrid .tc .hd{font-size:17px}.h2 .tgrid .tc .hd i{font-size:13px}
+.h2 .tgrid .mt{height:104px}.h2 .tgrid .mt .st{width:36px;height:36px;font-size:21px}.h2 .tgrid .mt .fl{font-size:15px}
+.h2 .tgrid .tc .ru{font-size:13px}
+.h2 .tgrid .tc.new b{font-size:28px}.h2 .tgrid .tc.new span{font-size:56px}.h2 .tgrid .tc.new small{font-size:13px}
 </style></head><body><main>
 
 <div class="stage"><div class="seat" id="s2"></div>
@@ -1038,8 +1062,8 @@ function watchAd(){if(LB.adRun)return;if(adLeft()<=0)return toast("Bugünkü rek
 function resetAll(){if(!LB.rst){LB.rst=true;return lobby()}try{["ok_pr","ok_st","ok_th","ok_mute"].forEach(k=>localStorage.removeItem(k))}catch(e){}PR=defPR();mute=false;setTh(0);$("snb").textContent="🔊";LB.rst=false;savePR();toast("Veriler sıfırlandı");lobby()}
 
 function profCard(){const L=lvl();return `<div class="prof" onclick="go('profile')"><div class="pa" style="${paStyle(0)}">${esc(PR.av)}</div><div class="in"><div>${esc(PR.name)}</div><div class="cc">🪙 ${PR.chips.toLocaleString("tr")}</div><small>Seviye ${L.l}</small></div><div class="xp"><i style="height:${L.p}%"></i></div></div>`}
-function subWide(title,body,back){const fl=`<svg class="fl" style="left:0;top:0" width="330" height="260" viewBox="0 0 330 260" fill="none" stroke="#06232e" stroke-width="7" stroke-linecap="round"><path d="M-600 100C-300 95 -80 90 -10 60C60 30 110 70 90 120C70 170 10 150 30 110C45 80 100 90 130 40"/></svg><svg class="fl" style="right:0;top:150px" width="360" height="420" viewBox="0 0 360 420" fill="none" stroke="#06232e" stroke-width="7" stroke-linecap="round"><path d="M960 120C700 90 430 60 360 40C290 20 230 60 250 110C270 160 330 150 310 110C295 80 240 90 220 150"/></svg>`;
- return `<div class="h2">${fl}<div class="pn bkb" onclick="go('${back}')"><span>‹</span>Geri</div><div class="ttl">${title}</div>${profCard()}<div class="card"><div class="lb">${body}</div></div></div>`}
+function subWide(title,body,back,cls){const fl=`<svg class="fl" style="left:0;top:0" width="330" height="260" viewBox="0 0 330 260" fill="none" stroke="#06232e" stroke-width="7" stroke-linecap="round"><path d="M-600 100C-300 95 -80 90 -10 60C60 30 110 70 90 120C70 170 10 150 30 110C45 80 100 90 130 40"/></svg><svg class="fl" style="right:0;top:150px" width="360" height="420" viewBox="0 0 360 420" fill="none" stroke="#06232e" stroke-width="7" stroke-linecap="round"><path d="M960 120C700 90 430 60 360 40C290 20 230 60 250 110C270 160 330 150 310 110C295 80 240 90 220 150"/></svg>`;
+ return `<div class="h2${cls?" "+cls:""}">${fl}<div class="pn bkb" onclick="go('${back}')"><span>‹</span>Geri</div><div class="ttl">${title}</div>${profCard()}<div class="card"><div class="lb">${body}</div></div></div>`}
 function homeWide(){const L=lvl(),un=PR.nt.filter(x=>!x.r).length,um=PR.ms.filter(x=>!x.r).length,T=LB.mode==="team",left=adLeft();
  const lt=[["K",0,-4],["A",2,2],["N",3,-2],["L",1,3],["I",0,-3]].map(x=>`<div class="t c${x[1]}" style="--r:${x[2]}deg">${x[0]}</div>`).join("");
  const fl=`<svg class="fl" style="left:0;top:0" width="330" height="260" viewBox="0 0 330 260" fill="none" stroke="#06232e" stroke-width="7" stroke-linecap="round"><path d="M-600 100C-300 95 -80 90 -10 60C60 30 110 70 90 120C70 170 10 150 30 110C45 80 100 90 130 40"/><path d="M-600 330C-300 260 -60 180 -10 150C40 120 70 180 40 230"/><path d="M120 20C160 -10 230 10 250 60"/></svg><svg class="fl" style="right:0;top:150px" width="360" height="420" viewBox="0 0 360 420" fill="none" stroke="#06232e" stroke-width="7" stroke-linecap="round"><path d="M960 120C700 90 430 60 360 40C290 20 230 60 250 110C270 160 330 150 310 110C295 80 240 90 220 150"/><path d="M960 420C700 380 420 320 360 300C300 280 250 330 280 380"/></svg>`;
@@ -1076,7 +1100,7 @@ function lobby(){const o=$("hm");if(!o){mrClose();return}if(LB.tab!=="salon")mrC
  else if(tab==="rules")body=`<div class="sm" style="font-size:13px;line-height:1.55">${RULES_NEW}${RULES_HTML}</div>`;
  else if(tab==="settings"){body=`<div class="li"><span>Ses</span><button onclick="togSnd();lobby()">${mute?"Kapalı":"Açık"}</button></div><div class="li"><span>Masa rengi</span><button onclick="togTh();lobby()">${THN[th]}</button></div><div class="li"><span>Deneme botları <small>(ceza taşı atar, ihbar etmez)</small></span><button onclick="togDumb();lobby()">${DUMB?"Açık":"Kapalı"}</button></div><div class="li"><span>Günlük bonus</span><small>her gün +2000 🪙</small></div><button style="margin-top:10px" onclick="resetAll()">${LB.rst?"Emin misin? Tekrar dokun":"Verileri sıfırla"}</button><p class="sm">Çip, profil ve istatistikler yalnızca bu tarayıcıda saklanır.</p>`}
  const title={home:"",online:"Online oyna",bots:"Botlarla oyna",lan:"Ağda oyna",salon:ONL.salon?ONL.salon.name:"Salon",friends:"Arkadaşlar",board:"Liderlik tabloları",store:"Mağaza",msgs:"Mesajlar",notifs:"Bildirimler",ads:"Ücretsiz coin",profile:"Profil",rules:"Kurallar",settings:"Ayarlar"}[tab]||"";
- if(matchMedia(WIDE).matches){o.classList.add("home2");o.innerHTML=subWide(title,body,back);return}
+ if(matchMedia(WIDE).matches){o.classList.add("home2");o.innerHTML=subWide(title,body,back,tab==="salon"?"wd":"");return}
  o.innerHTML=`<div class="box lb hsb"><div class="hh"><span class="av" onclick="go('profile')" style="${PR.photo?`background:url(${PR.photo}) center/cover;font-size:0`:""}">${esc(PR.av)}</span><div class="hn"><b>${esc(PR.name)}</b><small>Seviye ${L.l}</small><div class="xp"><i style="width:${L.p}%"></i></div></div><span class="ch">🪙 ${PR.chips}</span></div>${tab!=="home"?`<button class="bk" onclick="go('${back}')">← Geri</button><h3>${title}</h3>`:""}${body}</div>`}
 {const d=new Date().toDateString();if(PR.day!==d){PR.day=d;PR.chips+=2000;savePR();addNt("Günlük bonus: +2000 🪙");setTimeout(()=>toast("Günlük bonus: +2000 🪙"),400)}}
 if(!PR.ms.length)addMs("Okey Masası","Kanlı Okey'e hoş geldin! Günlük bonus ve reklam ödülleriyle çip kazanabilirsin.");
@@ -1366,18 +1390,15 @@ function onlSalonView(){const S=ONL.salon;if(!S)return '<p class="sm">Salon yük
   h+=`<h3>Üyeler</h3>`+((S.members||[]).length?S.members.map(m=>`<div class="li"><div>${m.helper?"⭐ ":""}${esc(m.name)}<small>${m.helper?"Yardımcı":"Üye"}</small></div>${S.role==="owner"?`<button onclick="onlPriv('phelp',{k:'${m.k}',on:${!m.helper}})">${m.helper?"Yardımcılığı al":"Yardımcı yap"}</button>`:""}${S.role==="owner"||!m.helper?`<button onclick="onlPriv('prem',{k:'${m.k}'})">Çıkar</button>`:""}</div>`).join(""):'<p class="sm">Henüz üye yok.</p>');
   if(S.role==="owner")h+=`<button style="margin-top:6px" onclick="if(LB.pdel===S.id){onlPriv('pdel');LB.pdel=null}else{LB.pdel=S.id;lobby()}">${LB.pdel===S.id?"Emin misin? Oda tamamen silinir — tekrar dokun":"Odayı sil"}</button>`.replace(/S\.id/g,"'"+S.id+"'");
  }
- // masa kur
- const T=LB.tmode==="team",bets=S.bets,tb=bets.includes(LB.tbet)?LB.tbet:bets[0];
- h+=`<button class="big" ${myT&&myT.started?"disabled":""} onclick="LB.openSet=true;onlCreateTable()">＋ Masa oluştur<small>Masa hemen kurulur; oyun türünü, kuralları ve bahsi masada seçersin</small></button>`;
- // masalar
- h+=`<h3>Masalar (${S.tables.length})</h3>`;
- if(!S.tables.length)h+='<p class="sm">Henüz masa yok. İlk masayı sen kur.</p>';
- S.tables.forEach(t=>{const own=t.owner===me,mine=t.seats.some(x=>x&&x.id===me);
-  h+=`<div style="border:1px solid #c9a45a66;border-radius:10px;padding:8px;margin:8px 0;background:#0003"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><b>Masa ${esc(t.id)}</b><small>${t.mode==="team"?"Eşli (1+3 / 2+4)":"Tekli"} · ${t.bet?"bahis "+fmtC(t.bet)+" 🪙":"bahissiz"} · ${t.hands||9} el · ${t.assist?"yardımlı":"yardımsız"} · ${t.r1===false?"ilk turda açılabilir":"ilk tur açılmaz"}${t.started?' · <b style="color:#7be25a">oyun sürüyor</b>':""}</small></div><div class="g2" style="margin-top:6px">`+
-  t.seats.map((x,i)=>{const lab=(i+1)+". koltuk";
-   if(!x)return `<div class="li" style="margin:0;opacity:.7"><div>${t.started?"🤖 Bot":"— boş —"}<small>${lab}</small></div></div>`;
-   return `<div class="li" style="margin:0"><div>${esc(x.av||"🙂")} ${esc(x.name)}${x.id===t.owner?" 👑":""}${x.id===me?" <small>(sen)</small>":""}<small>${lab}${x.away?" · bağlantı yok":""}</small></div></div>`}).join("")+`</div>`+
-  (!t.started&&t.seats.some(x=>!x)?`<button class="p" style="display:block;width:100%;margin-top:6px" onclick="LB.tid='${t.id}';lobby()">Masaya otur<small>Masa açılır, koltuğunu orada seçersin</small></button>`:"")+`</div>`});
+ // masalar: iki sıra halinde yan yana; sol üstte "Masa aç"
+ h+=`<h3>Masalar (${S.tables.length})</h3><div class="tgrid"><div class="tc new" ${myT&&myT.started?'style="opacity:.5;pointer-events:none"':""} onclick="LB.openSet=true;onlCreateTable()"><span>＋</span><b>Masa aç</b><small>Kendi ayarlarınla yeni masa kur</small></div>`;
+ S.tables.forEach(t=>{const mine=t.seats.some(x=>x&&x.id===me),dolu=t.seats.filter(x=>x).length,own=t.seats.find(x=>x&&x.id===t.owner);
+  const stt=t.started?'<i class="g">oyunda</i>':dolu?`<i class="y">${dolu}/4</i>`:"<i>boş</i>";
+  const st=(x,i)=>`<div class="st s${i} ${x?"":t.started?"b":"e"}" title="${x?esc(x.name):""}">${x?esc(x.av||"🙂"):t.started?"🤖":""}</div>`;
+  const ck=t.started?`toast('Bu masada oyun sürüyor.')`:`LB.tid='${t.id}';lobby()`;
+  h+=`<div class="tc${mine?" on":""}${t.started?" run":""}" onclick="${ck}"><div class="hd"><span>Masa ${esc(t.id)}</span>${stt}</div><div class="mt"><div class="fl">${t.started?"▶":t.seats.some(x=>!x)?"Otur":"Dolu"}</div>${t.seats.map(st).join("")}</div>
+  <div class="ru">${t.mode==="team"?"Eşli":"Tekli"} · ${t.bet?fmtC(t.bet)+" 🪙":"bahissiz"} · ${t.hands||9} el · ${t.assist?"yardımlı":"yardımsız"}${t.r1===false?" · ilk turda açılır":""}${own?"<br>👑 "+esc(own.name):""}</div></div>`});
+ h+=`</div>`;
  return h}
 // ---- açmayı geri al: açtığın turda taş atmadan önce yere indirdiğin perleri ıstakana geri çekebilirsin ----
 let OPN=null;

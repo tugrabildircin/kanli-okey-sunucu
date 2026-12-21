@@ -24,6 +24,7 @@ const SALONS = [
 const PRIV_BETS = [0, 100, 500, 1000, 5000];
 const live = new Map(); // salon id -> { tables: Map, viewers: Set }
 function L_(id) { if (!live.has(id)) live.set(id, { tables: new Map(), viewers: new Set() }); return live.get(id); }
+setTimeout(() => SALONS.forEach(s => ensureOpen(s.id)), 0);
 
 // ===== ÖZEL ODALAR (kalıcı) =====
 // GITHUB_TOKEN tanımlıysa depo içindeki "veri" dalına ozel-odalar.json olarak yazılır; yoksa yanındaki dosyaya.
@@ -148,8 +149,21 @@ function salonFor(c, id) {
   }
   return o;
 }
+// her açık salonda oturulabilir en az bir masa hep açık durur; hepsi dolarsa yenisi açılır,
+// kimsenin oturmadığı fazla boş masalar (en fazla bir tane kalacak şekilde) kaldırılır
+function ensureOpen(id) {
+  const s = SALONS.find(x => x.id === id); if (!s || s.local) return;
+  const l = L_(id), ts = [...l.tables.values()], busy = t => !!(t.game && !t.game.dead);
+  const joinable = ts.filter(t => !busy(t) && t.seats.some(x => !x));
+  if (!joinable.length) {
+    const t = { id: rid(4), sid: id, owner: null, ownerTok: null, mode: "solo", bet: s.bets[0], opt: { r1: true, assist: false, hands: 9 }, seats: [null, null, null, null], game: null, toks: [null, null, null, null], jn: 0, sys: true };
+    l.tables.set(t.id, t); return;
+  }
+  const empty = ts.filter(t => !busy(t) && t.seats.every(x => !x));
+  empty.slice(1).forEach(t => { if (t.autoT) clearTimeout(t.autoT); l.tables.delete(t.id); });
+}
 const salT = new Map();
-function salonAll(id) { if (salT.has(id)) return; salT.set(id, setTimeout(() => { salT.delete(id); L_(id).viewers.forEach(c => send(c, salonFor(c, id))); lobbyAll(); }, 150)); }
+function salonAll(id) { ensureOpen(id); if (salT.has(id)) return; salT.set(id, setTimeout(() => { salT.delete(id); L_(id).viewers.forEach(c => send(c, salonFor(c, id))); lobbyAll(); }, 150)); }
 function canEnter(c, id) {
   const s = salonInfo(id); if (!s) return "Böyle bir salon yok.";
   if (s.priv) { const r = role(PRIV[id], c.tok); return r === "owner" || r === "helper" || r === "member" ? null : "Bu özel odaya girmek için istek göndermelisin."; }
@@ -160,7 +174,7 @@ function canEnter(c, id) {
 function enter(c, id) {
   const why = canEnter(c, id); if (why) return err(c, why);
   if (c.salon && c.salon !== id) exitSalon(c);
-  c.salon = id; L_(id).viewers.add(c); send(c, salonFor(c, id)); salonAll(id);
+  c.salon = id; L_(id).viewers.add(c); ensureOpen(id); send(c, salonFor(c, id)); salonAll(id);
 }
 function exitSalon(c) { if (!c.salon) return; standUp(c, true); L_(c.salon).viewers.delete(c); salonAll(c.salon); c.salon = null; }
 
