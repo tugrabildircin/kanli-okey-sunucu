@@ -403,6 +403,12 @@ body{background-color:#0a2a2e!important}body[data-th="1"]{background-color:#2a0a
 .h2 .tgrid .mt{height:104px}.h2 .tgrid .mt .st{width:36px;height:36px;font-size:21px}.h2 .tgrid .mt .fl{font-size:15px}
 .h2 .tgrid .tc .ru{font-size:13px}
 .h2 .tgrid .tc.new b{font-size:28px}.h2 .tgrid .tc.new span{font-size:56px}.h2 .tgrid .tc.new small{font-size:13px}
+/* el başı taş dağıtma animasyonu */
+#dealfx{position:fixed;inset:0;z-index:150;cursor:pointer}
+#dealfx .dt{position:fixed;left:0;top:0;width:30px;height:40px;margin:-20px 0 0 -15px;border-radius:5px;background:linear-gradient(#fffaf0,#e9dcbc);border:1px solid #b9a77a;box-shadow:2px 2px 0 #d8c89c,4px 4px 0 #c9b78a,0 6px 10px #0007;transition:transform .34s cubic-bezier(.25,.7,.3,1),opacity .2s .26s;will-change:transform}
+#dealfx .sk{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);font:600 12px system-ui;color:#fff;background:#0008;padding:4px 12px;border-radius:12px;opacity:.85}
+#mid .t.pop{animation:dpop .5s ease-out}
+@keyframes dpop{0%{transform:rotateY(90deg) scale(.6)}60%{transform:rotateY(0) scale(1.25)}100%{transform:scale(1)}}
 </style></head><body><main>
 
 <div class="stage"><div class="seat" id="s2"></div>
@@ -448,7 +454,7 @@ function deal(){
  for(let k=0;k<4;k++)for(let i=0;i<(k===G.start?15:14);i++)G.p[k].rack.push(G.deck.pop());
  G.table=[];G.flags=[null,null,null,null];G.plog=[];G.turn=G.start;G.phase=G.start===0?"discardOnly":"bot";G.maxOpen=0;G.must=null;G.touched=new Set();G.sides=new Map();G.okPlaced=new Set();G.over=false;G.lastDisc=null;G.marks={};G.pq=[];
  G.log=big?"Büyük el: gösterge yok, sahte okeyler joker.":"Gösterge "+COL[G.ind.c]+" "+G.ind.n+" → okey "+COL[G.ok.c]+" "+G.ok.n;
- sel.clear();pend=[];render();if(G.turn!==0||(ONLG&&ONLG.srv))setTimeout(botTurn,700)}
+ sel.clear();pend=[];render();if(G.turn!==0||(ONLG&&ONLG.srv))setTimeout(botTurn,2100)}
 function tileEl(t,sm,pub){const e=document.createElement("div");const f=fc(t);
  e.className="t"+(sm?" s":"")+" c"+(f.c??1);
  if(t.f&&G.big){e.className="t"+(sm?" s":"")+" c1";e.innerHTML="★<i>"+(pub?"joker":"")+"</i>"}
@@ -1418,4 +1424,26 @@ function undoOpen(){if(!opnOK())return;
  if(typeof ONLG!=="undefined"&&ONLG&&ONLG.acts)ONLG.acts.length=Math.min(ONLG.acts.length,s.na);
  if(pend.length)onlPendUndo();
  G.log="Açılış geri alındı; perlerin ıstakana döndü. Farklı dizip yeniden açabilirsin.";render()}
+// ---- el başı taş dağıtma animasyonu: taşlar desteden oyunculara dağılır, ıstakan tek tek dolar ----
+let DEAL=null,DEALK=null;
+function dealKey(){return G&&G.p?G.hand+"|"+(G.ind?G.ind.id:"b")+"|"+G.start+"|"+G.p[0].rack.map(t=>t.id).sort().join(","):null}
+(function(){const _r=render;render=function(){const r=_r.apply(this,arguments);try{dealHook()}catch(e){}return r}})();
+function dealHook(){if(!G||!G.p||G.over||typeof ONLG!=="undefined"&&ONLG&&ONLG.srv)return;const k=dealKey();
+ if(k!==DEALK){DEALK=k;const fresh=G.table.length===0&&G.p.every(p=>p.disc.length===0)&&G.p[0].rack.length>=14;if(fresh&&$("rack")&&!$("hm"))dealStart()}
+ if(DEAL)dealMask()}
+function dealMask(){document.querySelectorAll("#rack .slot").forEach(s=>{const t=s.querySelector(".t");if(t)t.style.visibility=DEAL.shown.has(+s.dataset.i)?"":"hidden"})}
+function dealEnd(){if(!DEAL)return;DEAL.timers.forEach(clearTimeout);const o=$("dealfx");if(o)o.remove();DEAL=null;document.querySelectorAll("#rack .slot .t").forEach(t=>t.style.visibility="");const g=document.querySelector("#mid .t");if(g){g.classList.remove("pop");void g.offsetWidth;g.classList.add("pop")}}
+function dealStart(){dealEnd();const me=G.p[0],order=me.slots.map((t,i)=>t?i:-1).filter(i=>i>=0);
+ DEAL={shown:new Set(),order,idx:0,timers:[]};dealMask();
+ const ov=document.createElement("div");ov.id="dealfx";ov.innerHTML='<div class="sk">Taşlar dağıtılıyor · geçmek için dokun</div>';ov.onclick=dealEnd;document.body.appendChild(ov);
+ const ctr=e=>{if(!e)return null;const r=e.getBoundingClientRect();return r.width?{x:r.left+r.width/2,y:r.top+r.height/2}:null};
+ const from=ctr(document.querySelector("#mid .deck"))||{x:innerWidth/2,y:innerHeight/2};
+ const to=k=>k===0?ctr($("rack"))||{x:innerWidth/2,y:innerHeight-40}:ctr($("s"+k))||ctr($("c"+k))||from;
+ const chunks=[4,4,3,3],step=85;let n=0;
+ for(let r=0;r<4;r++)for(let j=0;j<4;j++){const k=(G.start+j)%4,cnt=chunks[r]+(r===3&&k===G.start?me.rack.length-14:0),d=n++*step;
+  DEAL.timers.push(setTimeout(()=>{if(!DEAL)return;const t=document.createElement("div");t.className="dt";const a=to(k),dx=(Math.random()-.5)*24,dy=(Math.random()-.5)*12,rot=(Math.random()-.5)*30;
+   t.style.transform=`translate(${from.x}px,${from.y}px)`;ov.appendChild(t);void t.offsetWidth;t.style.transform=`translate(${a.x+dx}px,${a.y+dy}px) rotate(${rot}deg)`;t.style.opacity="0";
+   try{snd([300+k*40],.025)}catch(e){}
+   DEAL.timers.push(setTimeout(()=>{t.remove();if(!DEAL||k!==0)return;const c=k===G.start&&r===3?cnt:chunks[r];for(let i=0;i<c&&DEAL.idx<DEAL.order.length;i++)DEAL.shown.add(DEAL.order[DEAL.idx++]);dealMask()},330))},d))}
+ DEAL.timers.push(setTimeout(dealEnd,n*step+420))}
 </script></body></html>
