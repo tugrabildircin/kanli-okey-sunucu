@@ -363,8 +363,10 @@ function privRemove(c, m) {
 }
 function privDelete(c, m) {
   const p = PRIV[m.room]; if (!p || p.owner !== c.tok) return;
-  const l = L_(p.id); l.tables.forEach(t => closeTable(t)); l.viewers.forEach(v => { v.salon = null; v.table = null; send(v, { t: "kicked", x: `"${p.name}" odası kapatıldı.` }); });
-  live.delete(p.id); delete PRIV[p.id]; savePriv(); lobbyAll();
+  // önce oda kaydını sil: yoksa her kapanan masanın yerine "hep açık masa" kuralı yenisini açar ve döngü kilitlenir
+  delete PRIV[p.id];
+  const l = L_(p.id), ts = [...l.tables.values()]; ts.forEach(t => closeTable(t)); l.viewers.forEach(v => { v.salon = null; v.table = null; send(v, { t: "kicked", x: `"${p.name}" odası kapatıldı.` }); });
+  live.delete(p.id); savePriv(); lobbyAll();
 }
 
 function drop(c) { clients.delete(c); if (c.salon) { standUp(c, false); L_(c.salon).viewers.delete(c); salonAll(c.salon); } }
