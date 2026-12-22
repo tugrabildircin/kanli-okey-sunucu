@@ -433,6 +433,10 @@ header #vctl .vcb.ptt.on,header #vctl .vcb.om.on{background:linear-gradient(#e04
 .h2 .sal.prow .sc input{width:92%;margin-top:10px;padding:9px;border-radius:8px;border:1px solid #c9a45a;background:#0008;color:#fff;font:600 16px system-ui;box-sizing:border-box}
 .h2 .sal.prow .sc .go.bk{background:#0009;color:#f1d9a3;box-shadow:none;font:800 15px system-ui;letter-spacing:0}
 .h2 .poth .li{margin:4px 0}
+/* genişletilmiş taş atma alanı (taş boyutu aynı; sadece bırakma alanı büyük) */
+#dzx{position:fixed;z-index:2;border-radius:12px;border:2px dashed transparent;pointer-events:auto;transition:background .12s,border-color .12s}
+body.drg #dzx{border-color:#ffffff40;background:#ffffff08}
+body.drg #dzx.hot{border-color:var(--saf,#f0b429);background:#f0b42926;box-shadow:0 0 14px #f0b42966}
 </style></head><body><main>
 
 <div class="stage"><div class="seat" id="s2"></div>
@@ -613,10 +617,10 @@ function mkOpen(el,t){mkClose();el.classList.add("hold");const r=el.getBoundingC
  [["Düz",0],["Ters",1],["Okey",2],["Ceza",3]].forEach(([n,v])=>{const b=document.createElement("button");b.textContent=n;if(v===cur)b.className="on";b.onclick=()=>{G.marks[t.id]=v;mkClose();render()};o.appendChild(b)});
  document.body.appendChild(o);const w=o.offsetWidth,h=o.offsetHeight;o.style.left=Math.max(4,Math.min(innerWidth-w-4,r.left+r.width/2-w/2))+"px";o.style.top=Math.max(4,r.top-h-6)+"px"}
 function dragStart(ev,t,i){ev.preventDefault();const x0=ev.clientX,y0=ev.clientY,el=ev.currentTarget;let g=null,held=false;const ht=setTimeout(()=>{if(!g){held=true;mkOpen(el,t)}},380);
- const mv=e=>{if(!g&&Math.hypot(e.clientX-x0,e.clientY-y0)>6){clearTimeout(ht);mkClose();g=el.cloneNode(true);g.style.cssText=`position:fixed;z-index:99;pointer-events:none;width:${el.getBoundingClientRect().width}px;height:${el.getBoundingClientRect().height}px;opacity:.9;transform:rotate(-4deg)`;document.body.appendChild(g);el.style.opacity=.25}if(g)ezShow(e.clientX,e.clientY,t);if(g){g.style.left=e.clientX-el.getBoundingClientRect().width/2+"px";g.style.top=e.clientY-el.getBoundingClientRect().height/2+"px";prevShow(e.clientX,e.clientY,i)}};
+ const mv=e=>{if(!g&&Math.hypot(e.clientX-x0,e.clientY-y0)>6){clearTimeout(ht);mkClose();g=el.cloneNode(true);g.style.cssText=`position:fixed;z-index:99;pointer-events:none;width:${el.getBoundingClientRect().width}px;height:${el.getBoundingClientRect().height}px;opacity:.9;transform:rotate(-4deg)`;document.body.appendChild(g);el.style.opacity=.25}if(g){ezShow(e.clientX,e.clientY,t);document.body.classList.add("drg");const dz=$("dzx");if(dz){const uu=document.elementFromPoint(e.clientX,e.clientY);dz.classList.toggle("hot",!!(uu&&uu.closest(".dz")))}}if(g){g.style.left=e.clientX-el.getBoundingClientRect().width/2+"px";g.style.top=e.clientY-el.getBoundingClientRect().height/2+"px";prevShow(e.clientX,e.clientY,i)}};
  const up=e=>{clearTimeout(ht);prevClear();removeEventListener("pointermove",mv);removeEventListener("pointerup",up);removeEventListener("pointercancel",up);
   if(!g){if(held)return;const n=Date.now();if(LT.id===t.id&&n-LT.t<400){LT={};sel=new Set([t.id]);discard();sel=new Set();return render()}LT={id:t.id,t:n};return}
-  g.remove();ezClear();const u=document.elementFromPoint(e.clientX,e.clientY),s=u&&u.closest(".slot"),MA=s?null:meldAt(e.clientX,e.clientY),m=MA&&MA.m,z=u&&u.closest(".dz"),sl=G.p[0].slots;
+  g.remove();ezClear();document.body.classList.remove("drg");if($("dzx"))$("dzx").classList.remove("hot");const u=document.elementFromPoint(e.clientX,e.clientY),s=u&&u.closest(".slot"),MA=s?null:meldAt(e.clientX,e.clientY),m=MA&&MA.m,z=u&&u.closest(".dz"),sl=G.p[0].slots;
   const PD=!s&&pairAt(e.clientX,e.clientY);
   if(PD){const o=pairMate(t);if(!G.p[0].open){G.log="İşlemek için önce açmalısın.";render()}else if(!o){G.log="Bu taşın eşi ıstakanda yok; çift işlemek için iki aynı taş gerekir.";render()}else{sel=new Set([t.id,o.id]);islemPair(PD.k);sel=new Set();render()}}
   else if(s){const j=+s.dataset.i;placeAt(sl,i,j)}else if(m){sel=new Set([t.id]);islem(+m.dataset.i,isOk(t)?MA.sd:0);sel=new Set();render()}else if(z&&!G.over){sel=new Set([t.id]);discard();sel=new Set();render()}
@@ -1530,4 +1534,15 @@ function vcUI(){const c=vcCfg();if(!c||(!c.openMic&&VC.open))VC.open=false;if(!c
  const now=Date.now();document.querySelectorAll("#mroom .ms[data-s]").forEach(e=>e.classList.toggle("spk",now-VC.last[+e.dataset.s]<450||(c&&+e.dataset.s===c.seat&&now-VC.tx<300)));
  if(inGame){const my=c.seat;[1,2,3].forEach(k=>{const e=$("s"+k);if(e)e.classList.toggle("spk",now-VC.last[(my+k)%4]<450)})}}
 setInterval(()=>{try{vcUI()}catch(e){}},200);
+// ---- genişletilmiş atma alanı: sağ alttaki köşenin çevresindeki boşluğu da kapsar, perlerin alanına taşmaz ----
+function dzLayout(){const c=$("c0"),bd=document.querySelector(".board");let z=$("dzx");
+ const vis=c&&bd&&!$("hm")&&c.offsetParent!==null&&G&&G.p&&!G.over;if(!vis){if(z)z.remove();return}
+ if(!z){z=document.createElement("div");z.id="dzx";z.className="dz";document.body.appendChild(z)}
+ const r=c.getBoundingClientRect(),q=e=>e&&e.offsetParent!==null?e.getBoundingClientRect():null,s1=q($("s1")),ml=q($("mel")),rr=q(document.querySelector(".rackrow"));
+ let L=r.left-4,T=s1&&s1.bottom<r.top?s1.bottom+6:r.top-50,B=rr&&rr.top>r.bottom?rr.top-4:r.bottom+20,Rt=Math.min(innerWidth-2,r.right+70);
+ if(ml&&ml.right<r.left)L=Math.max(L,ml.right+3);
+ z.style.left=L+"px";z.style.top=T+"px";z.style.width=Math.max(0,Rt-L)+"px";z.style.height=Math.max(0,B-T)+"px"}
+(function(){const _r=render;render=function(){const r=_r.apply(this,arguments);try{dzLayout()}catch(e){}return r}})();
+if(typeof showHome==="function"){const _sh=showHome;showHome=function(){const z=$("dzx");if(z)z.remove();return _sh.apply(this,arguments)}}
+if(typeof addEventListener==="function")addEventListener("resize",()=>{try{dzLayout()}catch(e){}});
 </script></body></html>
