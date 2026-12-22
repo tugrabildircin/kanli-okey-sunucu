@@ -1,6 +1,11 @@
 <!DOCTYPE html>
 <html lang="tr"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta id="vpm" name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>// Her telefonda ayni gorunum: dokunmatik ekranda sayfa 900 birim genislikte (yukseklik en az 405) cizilip ekrana sigdirilir
+(function(){try{if(!(matchMedia("(pointer:coarse)").matches||"ontouchstart" in window))return;var m=document.getElementById("vpm"),D="width=device-width, initial-scale=1, viewport-fit=cover",n=0;
+function ayar(){var a=innerWidth,b=innerHeight;if(!a||!b){if(n++<40)setTimeout(ayar,50);return}if(a<b){var x=a;a=b;b=x}var W=Math.round(Math.max(900,405*a/b));if(Math.abs(a-W)<2)return;
+var k=(a/W).toFixed(4);m.setAttribute("content","width="+W+", initial-scale="+k+", minimum-scale="+k+", maximum-scale="+k+", user-scalable=no, viewport-fit=cover");window.VPW=W}
+ayar();addEventListener("orientationchange",function(){m.setAttribute("content",D);n=0;setTimeout(ayar,350)})}catch(e){}})();</script>
 <title>Kanlı Okey</title>
 <style>
 :root{--bg:#e9e3d3;--fg:#2a2118;--mut:#6b5f4f;--saf:#f0b429;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
