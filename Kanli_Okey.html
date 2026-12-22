@@ -417,6 +417,8 @@ body{background-color:#0a2a2e!important}body[data-th="1"]{background-color:#2a0a
 .vcb.ptt.on,.vcb.om.on{background:linear-gradient(#e0473a,#9e1f17);border-color:#ffb3a8;color:#fff;box-shadow:0 0 0 3px #e0473a66}
 .vcb.off{opacity:.6}
 #vctl{display:inline-flex;gap:4px;margin-right:6px;vertical-align:middle}
+button.vcbtn:not(:disabled){background:linear-gradient(#3f8f4c,#1f5a2a)!important;color:#fff!important;border-color:#8fd18f!important;touch-action:none;user-select:none;-webkit-user-select:none}
+button.vcbtn.on{background:linear-gradient(#e0473a,#9e1f17)!important;border-color:#ffb3a8!important;box-shadow:0 0 0 3px #e0473a66}
 header #vctl .vcb.ptt{background:linear-gradient(#2f6b3a,#1a4422)!important;color:#fff!important;border-color:#8fd18f!important;padding:6px 14px!important}
 header #vctl .vcb.ptt.on,header #vctl .vcb.om.on{background:linear-gradient(#e0473a,#9e1f17)!important;border-color:#ffb3a8!important;box-shadow:0 0 0 3px #e0473a66}
 #mroom .vcg{display:flex;gap:6px;justify-content:flex-end}
@@ -555,7 +557,10 @@ function render(){
  const ipn=ipAllOK(),ipB=()=>B("Çift işle · "+ipn+" çift",()=>islemPairAsk(islemPairsTo),"p",false);
  if(ipn&&!me.pairOpen)ipB();else if(ipOK())B("Çift işle",islemPairAsk,"p",false);else B((me.open?"Çift koy":"Çift aç")+(rs.c?" · "+yan(rs.c):""),()=>autoOpen(true),"p",!(mine&&ph==="play"&&rs.c>0&&!(me.open&&!me.pairOpen)));
  if(ISTK.length&&mine&&ph==="play"&&!pbOK)B("İşlemeyi geri al",undoIslem,"p",false);else if(typeof opnOK==="function"&&opnOK())B("Açmayı geri al",undoOpen,"p",false);else B("Taşı geri koy",putBack,"p",!pbOK||!!G.cm);
- B("Geri topla",()=>onlPendUndo(),"p",!pend.length);
+ {// eski "Geri topla" yerine bas-konuş (sesli sohbet açık online masada çalışır)
+  const vc=typeof vcCfg==="function"&&typeof ONLG!=="undefined"&&ONLG&&!ONLG.host?vcCfg():null;
+  B(vc?(VC.ptt?"🎙 Konuşuyorsun":"🎙 Bas konuş"):"🎙 Bas konuş","","p vcbtn"+(vc&&VC.ptt?" on":""),!vc);
+  const vb=document.querySelector("button.vcbtn");if(vb){vb.onclick=null;vb.title=vc?"Basılı tut ve konuş":"Sesli sohbet sadece sesli sohbeti açık online masalarda";vb.onpointerdown=e=>{if(vc)vcPTT(true,e)}}}
  if(ipn&&me.pairOpen)ipB();else B((me.open?"Seri koy":"Seri aç")+(rs.m?" · "+yan(rs.m):""),()=>autoOpen(false),"p",!(mine&&ph==="play"&&rs.m>0&&!me.pairOpen));
  B("Taşları işle",autoIslem,"p",!(mine&&ph==="play"&&me.open&&!mustR&&me.rack.some(t=>effMark(t)===3)));
  B("Ceza yaz (500)",openRep,"p",G.over||!G.p.some((p,k)=>k&&p.disc.length));
@@ -679,7 +684,7 @@ function islem(i,side){if(G.over||G.turn!==0||G.phase!=="play"||sel.size!==1)ret
  me.rack=me.rack.filter(x=>x!==t);sel.clear();if(!same(ml.owner,0)){if(d>0)markPen(t,0,ml.owner,d*10);penalty(ml.owner,d*10,`Perine ${NAMES[0]} ${tn(t)} işledi (+${d} puan × 10)`)}checkMust();if(!me.rack.length)endHand(0,false);else render()}
 function discard(){if(G.over||G.turn!==0)return;if(G.phase==="draw"){G.log="Önce desteden ya da soldan taş çekmelisin.";return render()}if(!(G.phase==="play"||G.phase==="discardOnly"))return;const me=G.p[0];if(pend.length){G.log="Hazır perleri önce koy ya da geri al.";return render()}
  if(G.must&&me.rack.includes(G.must)){G.log="Soldan aldığın taşı kullanmadan atamazsın.";return render()}
- if(me.open&&me.openT===me.turns&&me.rack.length===1){G.log="Açtığın turda eli bitiremezsin: son taşı atmak yerine bir perini Geri topla ile geri al ya da taşı sakla.";toast("Açtığın turda el bitirilemez");return render()}
+ if(me.open&&me.openT===me.turns&&me.rack.length===1){G.log="Açtığın turda eli bitiremezsin: son taşı atmak yerine Açmayı geri al ile perlerini geri çek ya da taşı sakla.";toast("Açtığın turda el bitirilemez");return render()}
  const t=me.rack.find(x=>sel.has(x.id));me.rack=me.rack.filter(x=>x!==t);me.disc.push(t);flushPen();G.takenT=null;sel.clear();me.turns++;G.touched=new Set();G.sides=new Map();G.okPlaced=new Set();setFlag(0,t);autoPen(0);G.bn="";
  if(!me.rack.length)return endHand(0,isOk(t));
  if(!G.deck.length)return endHand(-1);
@@ -1491,8 +1496,8 @@ function vcCfg(){if(!ONL.ws||ONL.ws.readyState!==1||!ONL.id)return null;const S=
  const t=S&&S.tables&&S.tables.find(x=>x.seats.some(y=>y&&y.id===me));
  if(t){VC.cfg={voice:!!t.voice,openMic:!!(t.voice&&t.openMic),seat:t.seats.findIndex(y=>y&&y.id===me),tid:t.id};return VC.cfg.voice?VC.cfg:null}
  if(typeof ONLG!=="undefined"&&ONLG&&!ONLG.host&&VC.cfg&&VC.cfg.voice)return VC.cfg;VC.cfg=null;return null}
-function vcHtml(T){const c=vcCfg();if(!c)return"";const txOn=VC.ptt||(VC.open&&c.openMic);
- return `<button class="vcb ptt${VC.ptt?" on":""}" onpointerdown="vcPTT(true,event)" title="Basılı tut ve konuş">🎙 ${VC.ptt?"Konuşuyorsun":"Bas konuş"}</button>`+
+function vcHtml(T,noPtt){const c=vcCfg();if(!c)return"";const txOn=VC.ptt||(VC.open&&c.openMic);
+ return (noPtt?"":`<button class="vcb ptt${VC.ptt?" on":""}" onpointerdown="vcPTT(true,event)" title="Basılı tut ve konuş">🎙 ${VC.ptt?"Konuşuyorsun":"Bas konuş"}</button>`)+
   (c.openMic?`<button class="vcb om${VC.open?" on":""}" onclick="vcOpen()" title="Açık mikrofon">${VC.open?"🎤 Mikrofon açık":"🎤 Açık mik."}</button>`:"")+
   `<button class="vcb${VC.mute?" off":""}" onclick="vcMute()" title="Oyuncuların sesini kapat/aç">${VC.mute?"🔇":"🔈"}</button>`}
 function vcAudio(){if(!VC.ctx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;VC.ctx=new AC()}if(VC.ctx.state==="suspended")VC.ctx.resume().catch(()=>{});return VC.ctx}
@@ -1520,7 +1525,8 @@ if(typeof addEventListener==="function")["pointerup","pointercancel"].forEach(k=
 function vcUI(){const c=vcCfg();if(!c||(!c.openMic&&VC.open))VC.open=false;if(!c){VC.ptt=false;if(VC.stream)vcStopMic()}else if(!VC.ptt&&!VC.open&&VC.stream&&Date.now()-VC.tx>30000)vcStopMic();
  const h=c?vcHtml():"";document.querySelectorAll("#mroom .vcg").forEach(e=>{if(e.innerHTML!==h)e.innerHTML=h});
  const tl=$("tools");let g=$("vctl");const inGame=typeof ONLG!=="undefined"&&ONLG&&!ONLG.host&&c;
- if(inGame&&tl){if(!g){g=document.createElement("span");g.id="vctl";tl.insertBefore(g,tl.firstChild)}if(g.innerHTML!==h)g.innerHTML=h}else if(g)g.remove();
+ if(inGame&&tl){const hh=vcHtml(null,true);if(!g){g=document.createElement("span");g.id="vctl";tl.insertBefore(g,tl.firstChild)}if(g.innerHTML!==hh)g.innerHTML=hh}else if(g)g.remove();
+ {const vb=document.querySelector("button.vcbtn");if(vb&&!vb.disabled){const on=!!VC.ptt;vb.classList.toggle("on",on);const tx=on?"🎙 Konuşuyorsun":"🎙 Bas konuş";if(vb.textContent!==tx)vb.textContent=tx}}
  const now=Date.now();document.querySelectorAll("#mroom .ms[data-s]").forEach(e=>e.classList.toggle("spk",now-VC.last[+e.dataset.s]<450||(c&&+e.dataset.s===c.seat&&now-VC.tx<300)));
  if(inGame){const my=c.seat;[1,2,3].forEach(k=>{const e=$("s"+k);if(e)e.classList.toggle("spk",now-VC.last[(my+k)%4]<450)})}}
 setInterval(()=>{try{vcUI()}catch(e){}},200);
