@@ -448,6 +448,10 @@ header #vctl .vcb.ptt.on,header #vctl .vcb.om.on{background:linear-gradient(#e04
 #dzx{position:fixed;z-index:2;border-radius:12px;border:2px dashed transparent;pointer-events:auto;transition:background .12s,border-color .12s}
 body.drg #dzx{border-color:#ffffff40;background:#ffffff08}
 body.drg #dzx.hot{border-color:var(--saf,#f0b429);background:#f0b42926;box-shadow:0 0 14px #f0b42966}
+#bzx{position:fixed;z-index:40;transform:translate(-50%,-50%);width:330px;max-width:80vw;background:linear-gradient(#24323a,#151d22);border:2px solid #e0b64e;border-radius:14px;padding:12px 14px;box-shadow:0 8px 30px #000a;color:#f3ead2;text-align:center;font-size:13px}
+#bzx b{display:block;font-size:17px;color:#ffd76a;margin-bottom:4px}#bzx span{display:block;opacity:.9;line-height:1.35}
+#bzx div{display:flex;gap:8px;justify-content:center;margin-top:10px}#bzx button{flex:1;padding:9px 6px;border-radius:9px;border:1px solid #ffffff40;background:#ffffff14;color:#f3ead2;font-weight:700;font-size:14px}
+#bzx button.p{background:linear-gradient(#f0c350,#c9962c);color:#2a1d05;border-color:#f6d47a}
 </style></head><body><main>
 
 <div class="stage"><div class="seat" id="s2"></div>
@@ -838,7 +842,7 @@ function showEnd(){closeOv();closeRep();
   setTimeout(()=>{bar.style.transition="width 10s linear";bar.style.width="0"},60);
   cdT=setInterval(()=>{n--;if(n<=0)nextHand();else tick()},1000)}}
 function start(m,bet){const md=m||(G&&G.mode)||"solo";closeOv();closeRep();if(!ONLG)NAMES[2]=md==="team"?"Ayşe 🤝":"Ayşe";G={hand:0,score:[0,0,0,0],hist:[],mode:md,bet:bet!==undefined?bet:(G&&G.bet)||0,r1:START_OPT.r1!==false,assist:!!START_OPT.assist,hands:[1,5,9].includes(+START_OPT.hands)?+START_OPT.hands:9};deal()}
-const RULES_HTML="<b>Var:</b> 106 taş, 15-14-14-14 dağıtım, 1 büyük + 3 normal el (3 büyük elde biter), büyük elde gösterge yok ve sahte okeyler joker, açma eşiği en az 51 olmak ve öncekinin üstüne çıkmak, ilk turda açmama ve yerden almama, soldan alınan taşı bir perde indirme zorunluluğu (indirmeden başka per açılamaz, işlenemez, atılamaz; olmuyorsa 'Taşı geri koy'; kullanılırsa atan 10×değer yer; açmamış ya da o turda açan oyuncu bu taşı kendi perlerinde kullanmak zorundadır; önceki turlarda açmış oyuncu ise onu kendi yeni perinde kullanabilir ya da eşiyle (aynı taş veya okey) çift yapıp yalnızca çifte gidene işleyebilir, düz perlere işleyemez), 'Seri aç'/'Çift aç' ile dizilimdeki perleri tek seferde indirme, işlenen ceza taşlarının masada kırmızı çerçeveyle gösterilmesi, el sonunda 'Ceza detayı' ile cezaların dökümü, işleme (10×değer ceza, aynı pere turda tek işleme), el sonu cezaları (açmayan 500/1000, açan kalan×5/×10), biteni −100/−200, kafa vurma ve okeyle bitme ×2. <b>Yeni eklenenler:</b> taş sürükleyerek dizme (30 gözlü ıstaka, boşluk bırakabilirsin), sürükleyip atma/işleme, çift gitme (2 taş seçip 'Per / çift yap'; çift açan sadece çift koyar, çiftle bitince ×2, çift açanın attığı taş da alınabilir, çifte gidene diğer açmış oyuncular çift işleyebilir, çifte gidenin elinde kalan taşlar ×2 sayılır), botlar yerden taş alıyor, 500'lük cezalar: işler taşı atmak, okey atmak (alınamaz), açmışken elde okey kalması. İşler/okey atışını fark edersen 'Ceza yaz' ile herhangi bir oyuncunun son attığı taşı ihbar edebilirsin; okey ise 'okey attı'yı, işler taşıysa hangi pere işlediğini seçmelisin — doğrulanırsa 500 ceza yazılır, doğrulanmazsa yazılmaz. Botlar solundaki oyuncuyu %60 yakalar. El bitince sonuç ekranı çıkar ve 10 sn sonra yeni el kendiliğinden başlar. <b>v2:</b> ana sayfa ve eşli mod (Sen+Ayşe karşı Hasan+Mehmet; eşinin perine işlemek cezasız, eşin eli bitirirse el sonu cezan yok, takım cezası toplanır), ses (🔊), taş animasyonları, 3 masa rengi (🎨), botlar çift açıyor, işlenebilir taşı atmıyor, görülen taşları sayıyor; istatistikler tarayıcıda saklanır. <b>Henüz yok:</b> 8-9-10-11 orta hesabı, büyük el dağıtıcı rotasyonu, çevrim içi çok oyunculu.";
+const RULES_HTML="<b>Var:</b> 106 taş, 15-14-14-14 dağıtım, 1 büyük + 3 normal el (3 büyük elde biter), büyük elde gösterge yok ve sahte okeyler joker, açma eşiği en az 51 olmak ve öncekinin üstüne çıkmak, ilk turda açmama ve yerden almama, soldan alınan taşı bir perde indirme zorunluluğu (indirmeden başka per açılamaz, işlenemez, atılamaz; olmuyorsa 'Taşı geri koy'; kullanılırsa atan 10×değer yer; açmamış ya da o turda açan oyuncu bu taşı kendi perlerinde kullanmak zorundadır; önceki turlarda açmış oyuncu ise onu kendi yeni perinde kullanabilir ya da eşiyle (aynı taş veya okey) çift yapıp yalnızca çifte gidene işleyebilir, düz perlere işleyemez), 'Seri aç'/'Çift aç' ile dizilimdeki perleri tek seferde indirme, işlenen ceza taşlarının masada kırmızı çerçeveyle gösterilmesi, el sonunda 'Ceza detayı' ile cezaların dökümü, işleme (10×değer ceza, aynı pere turda tek işleme), el sonu cezaları (açmayan 500/1000, açan kalan×5/×10), biteni −100/−200, kafa vurma ve okeyle bitme ×2. <b>Yeni eklenenler:</b> taş sürükleyerek dizme (30 gözlü ıstaka, boşluk bırakabilirsin), sürükleyip atma/işleme, çift gitme (2 taş seçip 'Per / çift yap'; çift açan sadece çift koyar, çiftle bitince ×2, çift açanın attığı taş da alınabilir, çifte gidene diğer açmış oyuncular çift işleyebilir, çifte gidenin elinde kalan taşlar ×2 sayılır), botlar yerden taş alıyor, 500'lük cezalar: işler taşı atmak, okey atmak (alınamaz), açmışken elde okey kalması. İşler/okey atışını fark edersen 'Ceza yaz' ile herhangi bir oyuncunun son attığı taşı ihbar edebilirsin; okey ise 'okey attı'yı, işler taşıysa hangi pere işlediğini seçmelisin — doğrulanırsa 500 ceza yazılır, doğrulanmazsa yazılmaz. Botlar solundaki oyuncuyu %60 yakalar. El bitince sonuç ekranı çıkar ve 10 sn sonra yeni el kendiliğinden başlar. <b>v2:</b> ana sayfa ve eşli mod (Sen+Ayşe karşı Hasan+Mehmet; eşinin perine işlemek cezasız, eşin eli bitirirse el sonu cezan yok, takım cezası toplanır), ses (🔊), taş animasyonları, 3 masa rengi (🎨), botlar çift açıyor, işlenebilir taşı atmıyor, görülen taşları sayıyor; istatistikler tarayıcıda saklanır. <b>El bozdurma:</b> dağıtımda ıstakanda 9'dan büyük taş (10-13) ve okey yoksa, taş çekene ya da soldan alana kadar (eli başlatan ilk taşını atana kadar) eli bozdurabilirsin; el aynı başlayanla yeniden dağıtılır. <b>Henüz yok:</b> 8-9-10-11 orta hesabı, büyük el dağıtıcı rotasyonu, çevrim içi çok oyunculu.";
 let AC=null,mute=false,th=0;try{mute=localStorage.getItem("ok_mute")==="1";th=+localStorage.getItem("ok_th")||0}catch(e){}
 function snd(fs,d,ty){if(mute)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();fs.forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+i*d;o.type=ty||"triangle";o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.3)})}catch(e){}}
 let DUMB=true;try{DUMB=localStorage.getItem("ok_dumb")!=="0"}catch(e){}
@@ -1266,9 +1270,9 @@ function onlSeats(){const r=ONLG.me;SEATP=[0,1,2,3].map(l=>ONLG.seats[(l+r)%4]);
 function onlTo(id,data){onlSend({t:"msg",to:id,data})}
 function onlClone(){let c;try{c=structuredClone(G)}catch(e){return null}c.p.forEach(p=>{delete p.slots});delete c.marks;delete c._s;return c}
 // Yeni gelen masada kendi ıstaka dizilimini ve işaretlerini koru
-function onlKeep(g,old){const me=g.p[0],cur=old&&old.p&&old.p[0]&&old.p[0].slots&&old.hand===g.hand?old.p[0].slots:[],by=new Map(me.rack.map(t=>[t.id,t]));
+function onlKeep(g,old){const me=g.p[0],cur=old&&old.p&&old.p[0]&&old.p[0].slots&&old.hand===g.hand&&(old.bz||0)===(g.bz||0)?old.p[0].slots:[],by=new Map(me.rack.map(t=>[t.id,t]));
  me.slots=Array(30).fill(null);cur.forEach((t,i)=>{if(t&&by.has(t.id)){me.slots[i]=by.get(t.id);by.delete(t.id)}});
- g.marks=old&&old.hand===g.hand&&old.marks?old.marks:{};g._s=old&&old._s;return g}
+ g.marks=old&&old.hand===g.hand&&(old.bz||0)===(g.bz||0)&&old.marks?old.marks:{};g._s=old&&old._s;return g}
 function onlTok(){let t="";try{t=localStorage.getItem("ok_tok")||""}catch(e){}if(!t){t=Math.random().toString(36).slice(2)+Date.now().toString(36);try{localStorage.setItem("ok_tok",t)}catch(e){}}return t}
 function onlLast(c){try{if(c)localStorage.setItem("ok_room",JSON.stringify({c,t:Date.now()}));else{const o=JSON.parse(localStorage.getItem("ok_room")||"null");return o&&Date.now()-o.t<3*3600e3?o.c:""}}catch(e){}return ""}
 
@@ -1295,7 +1299,7 @@ function onlBot(){if(!ONLG)return false;
  return true}
 function onlAuto(k){if(!ONLG)return;clearTimeout(ONLG.wt);ONLG.wait=null;ONLG.force=k;G.phase="bot";if(!G.over)botTurn()}
 // Oyuncu turunu bitirdi: gönderdiği hamleleri sunucu kendi masasında aynı kurallarla tek tek oynatır
-function onlMv(from,d){if(!ONLG||!ONLG.host||!d)return;if(d.k==="rp")return onlSrvRep(from,d);if(d.k==="rdy")return onlSrvReady(from,d);const s=ONLG.seats.findIndex(p=>p.id===from&&!p.bot);if(s<0||ONLG.wait!==s||d.seq!==ONLG.wseq)return;
+function onlMv(from,d){if(!ONLG||!ONLG.host||!d)return;if(d.k==="rp")return onlSrvRep(from,d);if(d.k==="rdy")return onlSrvReady(from,d);if(d.k==="bz")return onlSrvBoz(from,d);const s=ONLG.seats.findIndex(p=>p.id===from&&!p.bot);if(s<0||ONLG.wait!==s||d.seq!==ONLG.wseq)return;
  const r=Array.isArray(d.acts)&&d.acts.length<=80?onlReplay(s,d.acts):null;
  if(!r){ONLG.rej=(ONLG.rej||0)+1;if(ONLG.rej>=3){ONLG.rej=0;return onlAuto(s)}
   ONLG.wseq=++ONLG.seq;onlSendSt(s,true,true);return}   // geçersiz: turu baştan geri ver
@@ -1491,7 +1495,7 @@ function dealHook(){if(!G||!G.p||G.over||typeof ONLG!=="undefined"&&ONLG&&ONLG.s
  if(k!==DEALK){DEALK=k;const fresh=G.table.length===0&&G.p.every(p=>p.disc.length===0)&&G.p[0].rack.length>=14;if(fresh&&$("rack")&&!$("hm"))dealStart()}
  if(DEAL)dealMask()}
 function dealMask(){document.querySelectorAll("#rack .slot").forEach(s=>{const t=s.querySelector(".t");if(t)t.style.visibility=DEAL.shown.has(+s.dataset.i)?"":"hidden"})}
-function dealEnd(){if(!DEAL)return;DEAL.timers.forEach(clearTimeout);const o=$("dealfx");if(o)o.remove();DEAL=null;document.querySelectorAll("#rack .slot .t").forEach(t=>t.style.visibility="");const g=document.querySelector("#mid .t");if(g){g.classList.remove("pop");void g.offsetWidth;g.classList.add("pop")}}
+function dealEnd(){if(!DEAL)return;DEAL.timers.forEach(clearTimeout);const o=$("dealfx");if(o)o.remove();DEAL=null;document.querySelectorAll("#rack .slot .t").forEach(t=>t.style.visibility="");const g=document.querySelector("#mid .t");if(g){g.classList.remove("pop");void g.offsetWidth;g.classList.add("pop")}try{bzUI()}catch(e){}}
 function dealStart(){dealEnd();const me=G.p[0],order=me.slots.map((t,i)=>t?i:-1).filter(i=>i>=0);
  DEAL={shown:new Set(),order,idx:0,timers:[]};dealMask();
  {const rt=document.querySelector("#rack .slot .t");if(rt){const b=rt.getBoundingClientRect();document.documentElement.style.setProperty("--tw",b.width+"px");document.documentElement.style.setProperty("--th",b.height+"px")}}
@@ -1559,7 +1563,24 @@ function dzLayout(){const c=$("c0"),bd=document.querySelector(".board");let z=$(
  let L=r.left-4,T=s1&&s1.bottom<r.top?s1.bottom+6:r.top-50,B=rr&&rr.top>r.bottom?rr.top-4:r.bottom+20,Rt=Math.min(innerWidth-2,r.right+70);
  if(ml&&ml.right<r.left)L=Math.max(L,ml.right+3);
  z.style.left=L+"px";z.style.top=T+"px";z.style.width=Math.max(0,Rt-L)+"px";z.style.height=Math.max(0,B-T)+"px"}
-(function(){const _r=render;render=function(){const r=_r.apply(this,arguments);try{dzLayout()}catch(e){}return r}})();
-if(typeof showHome==="function"){const _sh=showHome;showHome=function(){const z=$("dzx");if(z)z.remove();return _sh.apply(this,arguments)}}
+(function(){const _r=render;render=function(){const r=_r.apply(this,arguments);try{dzLayout()}catch(e){}try{bzUI()}catch(e){}return r}})();
+// ===== Eli bozdurma: ıstakada 9'dan büyük taş (10-13) ve okey yoksa, ilk taşını çekene / soldan alana (eli başlatan için ilk taşını atana) kadar el yeniden dağıtılabilir =====
+function bozHak(k){if(!G||!G.p||G.over||!G.p[k])return false;const p=G.p[k];if(p.turns||p.open||p.rack.length!==(k===G.start?15:14))return false;
+ if((G.table||[]).some(m=>m.owner===k))return false;return !p.rack.some(t=>t.x||isOk(t)||fc(t).n>9)}
+function bozdur(k){if(!bozHak(k))return false;const nm=NAMES[k]||"Oyuncu";G.bz=(G.bz||0)+1;G.bzT=Date.now();
+ if(ONLG&&ONLG.host){clearTimeout(ONLG.wt);ONLG.wait=null;ONLG.force=null;ONLG.rej=0;ONLG.wseq=++ONLG.seq}
+ deal();G.bz=G.bz||0;G.log=(k===0&&!(ONLG&&ONLG.srv)?"Eli bozdurdun":nm+" eli bozdurdu")+" (ıstakada 9'dan büyük taş ve okey yoktu); el yeniden dağıtıldı. "+G.log;render();return true}
+function onlSrvBoz(from,d){const s=ONLG.seats.findIndex(p=>p.id===from&&!p.bot);if(s<0||!G||G.over||d.hand!==G.hand||(d.bz||0)!==(G.bz||0))return;bozdur(s)}
+let BZNO=null;function bzKey(){return G?G.hand+"|"+(G.bz||0)+"|"+G.start:""}
+function bozIste(){if(!bozHak(0))return bzUI();if(ONLG&&!ONLG.host){if(ONLG.bzSent===bzKey())return;ONLG.bzSent=bzKey();onlTo(ONLG.hostId,{k:"bz",hand:G.hand,bz:G.bz||0});const z=$("bzx");if(z)z.innerHTML="<b>El bozduruluyor…</b>"}else bozdur(0)}
+function bzUI(){let z=$("bzx");const bd=document.querySelector(".board");
+ const ok=bd&&!$("hm")&&bozHak(0)&&!(typeof DEAL!=="undefined"&&DEAL)&&BZNO!==bzKey()&&!(ONLG&&!ONLG.host&&ONLG.bzSent===bzKey());
+ if(!ok){if(z&&!(ONLG&&!ONLG.host&&ONLG.bzSent===bzKey()&&bozHak(0)))z.remove();return}
+ if(!z){z=document.createElement("div");z.id="bzx";document.body.appendChild(z)}
+ if(!z.dataset.k||z.dataset.k!==bzKey()){z.dataset.k=bzKey();z.innerHTML="<b>Eli bozdurmak ister misin?</b><span>Istakanda 9'dan büyük taş ve okey yok. "+(G.start===0?"İlk taşını atana":"Taş çekene ya da soldan taş alana")+" kadar eli bozdurabilirsin; el yeniden dağıtılır.</span><div><button class=\"p\" onclick=\"bozIste()\">Eli bozdur</button><button onclick=\"BZNO=bzKey();bzUI()\">Oyna</button></div>"}
+ const r=bd.getBoundingClientRect();z.style.left=(r.left+r.width/2)+"px";z.style.top=(r.top+r.height*0.42)+"px"}
+// bozdurmadan önce kurulmuş eski bot zamanlayıcıları yeni eli oynatmasın
+(function(){const _b=botTurn;botTurn=function(){if(G&&G.bzT&&Date.now()-G.bzT<2700)return;return _b.apply(this,arguments)}})();
+if(typeof showHome==="function"){const _sh=showHome;showHome=function(){const z=$("dzx");if(z)z.remove();{const b=$("bzx");if(b)b.remove()}return _sh.apply(this,arguments)}}
 if(typeof addEventListener==="function")addEventListener("resize",()=>{try{dzLayout()}catch(e){}});
 </script></body></html>
