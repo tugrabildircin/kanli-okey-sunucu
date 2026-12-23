@@ -12,6 +12,12 @@ if(!KB||!yz){KBS=0;b.style.transform="";return}var r=a.getBoundingClientRect(),a
 window.kbSet=function(r){KB=Math.max(0,+r||0)*innerHeight;setTimeout(kbFix,30)};
 document.addEventListener("focusin",function(){setTimeout(kbFix,60)});document.addEventListener("focusout",function(){setTimeout(kbFix,60)});
 addEventListener("scroll",function(){if(scrollX||scrollY)scrollTo(0,0)},{passive:true});
+// Parmakla sayfayi kaydirma/esnetme kapali: dokunma kaydirmasina yalnizca icinde kaydirilacak icerik olan kutular (listeler, metinler) izin verir
+function kayKutu(el,dx,dy){for(;el&&el!==document.body&&el!==document.documentElement;el=el.parentElement){var c=getComputedStyle(el);
+ if(Math.abs(dy)>=Math.abs(dx)&&/(auto|scroll)/.test(c.overflowY)&&el.scrollHeight>el.clientHeight+1)return true;
+ if(Math.abs(dx)>Math.abs(dy)&&/(auto|scroll)/.test(c.overflowX)&&el.scrollWidth>el.clientWidth+1)return true}return false}
+var tx0=0,ty0=0;document.addEventListener("touchstart",function(e){if(e.touches.length===1){tx0=e.touches[0].clientX;ty0=e.touches[0].clientY}},{passive:true});
+document.addEventListener("touchmove",function(e){if(e.touches.length>1){e.preventDefault();return}var t=e.touches[0];if(!kayKutu(e.target,t.clientX-tx0,t.clientY-ty0)&&e.cancelable)e.preventDefault()},{passive:false});
 ayar();addEventListener("orientationchange",function(){m.setAttribute("content",D);n=0;setTimeout(ayar,350)})}catch(e){}})();</script>
 <title>Kanlı Okey</title>
 <style>
