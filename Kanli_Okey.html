@@ -4,13 +4,14 @@
 <script data-vp="1">// Her telefonda ayni gorunum: dokunmatik ekranda sayfa 900 birim genislikte (yukseklik en az 405) cizilip ekrana sigdirilir
 (function(){try{if(!(matchMedia("(pointer:coarse)").matches||"ontouchstart" in window))return;var m=document.getElementById("vpm"),D="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-visual",n=0;
 function ayar(){var a=innerWidth,b=innerHeight;if(!a||!b){if(n++<40)setTimeout(ayar,50);return}if(a<b){var x=a;a=b;b=x}var W=Math.round(Math.max(900,405*a/b));if(Math.abs(a-W)<2)return;
-var k=(a/W).toFixed(4);m.setAttribute("content","width="+W+", initial-scale="+k+", minimum-scale="+k+", maximum-scale="+k+", user-scalable=no, viewport-fit=cover, interactive-widget=resizes-visual");window.VPW=W}
+var k=(Math.floor(a/W*10000)/10000).toFixed(4);m.setAttribute("content","width="+W+", initial-scale="+k+", minimum-scale="+k+", maximum-scale="+k+", user-scalable=no, viewport-fit=cover, interactive-widget=resizes-visual");window.VPW=W}
 
 // Klavye: uygulama klavye yuksekligini (ekranin orani) bildirir; yazi kutusu klavyenin altinda kalirsa sayfa yukari kayar
 var KB=0,KBS=0;function kbFix(){var b=document.body;if(!b)return;var a=document.activeElement,yz=a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"||a.isContentEditable);
 if(!KB||!yz){KBS=0;b.style.transform="";return}var r=a.getBoundingClientRect(),alt=innerHeight-KB-10,d=r.bottom-alt;var yeni=Math.max(0,Math.min(KBS+d,r.top+KBS-6,KB));if(Math.abs(yeni-KBS)<1)return;KBS=yeni;b.style.transform=KBS?"translateY("+(-KBS)+"px)":""}
 window.kbSet=function(r){KB=Math.max(0,+r||0)*innerHeight;setTimeout(kbFix,30)};
 document.addEventListener("focusin",function(){setTimeout(kbFix,60)});document.addEventListener("focusout",function(){setTimeout(kbFix,60)});
+addEventListener("scroll",function(){if(scrollX||scrollY)scrollTo(0,0)},{passive:true});
 ayar();addEventListener("orientationchange",function(){m.setAttribute("content",D);n=0;setTimeout(ayar,350)})}catch(e){}})();</script>
 <title>Kanlı Okey</title>
 <style>
@@ -452,6 +453,7 @@ body.drg #dzx.hot{border-color:var(--saf,#f0b429);background:#f0b42926;box-shado
 #bzx b{display:block;font-size:17px;color:#ffd76a;margin-bottom:4px}#bzx span{display:block;opacity:.9;line-height:1.35}
 #bzx div{display:flex;gap:8px;justify-content:center;margin-top:10px}#bzx button{flex:1;padding:9px 6px;border-radius:9px;border:1px solid #ffffff40;background:#ffffff14;color:#f3ead2;font-weight:700;font-size:14px}
 #bzx button.p{background:linear-gradient(#f0c350,#c9962c);color:#2a1d05;border-color:#f6d47a}
+html,body{overflow:hidden!important;overscroll-behavior:none}
 </style></head><body><main>
 
 <div class="stage"><div class="seat" id="s2"></div>
