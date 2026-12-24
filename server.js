@@ -144,7 +144,7 @@ function err(c, x) { send(c, { t: "err", x }); }
 
 // ===== LOBİ / SALON GÖRÜNÜMLERİ =====
 function lobbyFor(c) {
-  const salons = SALONS.map(s => { const l = L_(s.id); let pl = 0; l.tables.forEach(t => t.seats.forEach(x => { if (x) pl++; })); return { ...s, tables: l.tables.size, players: pl + l.viewers.size }; });
+  const salons = SALONS.map(s => { const l = L_(s.id); let pl = 0; l.tables.forEach(t => t.seats.forEach(x => { if (x && !x.bot) pl++; })); return { ...s, tables: l.tables.size, players: pl, watch: [...l.viewers].filter(c => !c.table).length }; });
   const priv = Object.values(PRIV).map(p => { const l = L_(p.id); return { id: p.id, name: p.name, owner: p.ownerName, members: Object.keys(p.members).length + Object.keys(p.helpers).length + 1, role: role(p, c.tok), tables: l.tables.size, req: (role(p, c.tok) === "owner" || role(p, c.tok) === "helper") ? Object.keys(p.req).length : 0 }; })
     .sort((a, b) => (b.role !== "none") - (a.role !== "none") || a.name.localeCompare(b.name, "tr"));
   return { t: "lobby", salons, priv };
@@ -154,7 +154,7 @@ function lobbyAll() { if (lobT) return; lobT = setTimeout(() => { lobT = null; c
 function tablePub(t) { return { id: t.id, owner: t.owner, mode: t.mode, bet: t.bet, r1: t.opt ? t.opt.r1 : true, assist: !!(t.opt && t.opt.assist), hands: (t.opt && t.opt.hands) || 9, voice: !!(t.opt && t.opt.voice), openMic: !!(t.opt && t.opt.voice && t.opt.openMic), started: !!(t.game && !t.game.dead), autoIn: t.autoAt ? Math.max(0, t.autoAt - Date.now()) : 0, chg: t.chg || null, seats: t.seats.map((x, i) => x ? { id: x.id, name: x.name, av: x.av, away: !x.id, bot: x.bot || false, j: x.j || 0, rdy: isReady(t, x), cg: !!x.cg } : (t.game && !t.game.dead ? { bot: true, name: "Bot 🤖" } : null)) }; }
 function salonFor(c, id) {
   const s = salonInfo(id); if (!s) return null; const l = L_(id);
-  const o = { t: "salon", s: { id, name: s.name, min: s.min, max: s.max, bets: s.bets, priv: s.priv, local: !!s.local, tables: [...l.tables.values()].map(tablePub), viewers: l.viewers.size } };
+  const o = { t: "salon", s: { id, name: s.name, min: s.min, max: s.max, bets: s.bets, priv: s.priv, local: !!s.local, tables: [...l.tables.values()].map(tablePub), viewers: l.viewers.size, seated: [...l.tables.values()].reduce((n, t) => n + t.seats.filter(x => x && !x.bot).length, 0) } };
   if (s.priv) {
     const p = PRIV[id], r = role(p, c.tok); o.s.role = r; o.s.owner = p.ownerName;
     if (r === "owner" || r === "helper") { o.s.req = Object.entries(p.req).map(([k, v]) => ({ k: k.slice(0, 8), name: v.name })); o.s.members = Object.entries(p.helpers).map(([k, n]) => ({ k: k.slice(0, 8), name: n, helper: true })).concat(Object.entries(p.members).map(([k, n]) => ({ k: k.slice(0, 8), name: n }))); }

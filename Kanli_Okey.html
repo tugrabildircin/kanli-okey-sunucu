@@ -1103,7 +1103,7 @@ function salWhy(x){const m=(x.bets&&x.bets[0])||x.min||0;return PR.chips<m?"En a
 const SALK={bavul:["🧳","#c9a45a","#4a3a22"],amator:["🎯","#7fd0e0","#1f4f5e"],usta:["🎖️","#9be07a","#2a5a2a"],uzman:["💎","#c7a6ff","#3e2a66"],pro:["👑","#ffcf4a","#6a1414"]};
 function homeSalons(){const ok=ONL.kind==="online"&&ONL.st==="ok"&&ONL.hi&&ONL.lobby,L=ok?ONL.lobby.salons.filter(x=>!x.local):SAL0,n=ok?L.reduce((a,x)=>a+(x.players||0),0):0;
  const rng=salRng,why=salWhy;
- const st=ok?`<b>SALONLAR</b><span>● Sunucuya bağlı${n?" · "+n+" oyuncu salonlarda":""}</span>`:ONL.st==="try"?`<b>SALONLAR</b><span>● Bağlanılıyor…</span>`:`<b>SALONLAR</b><span class="rc" onclick="onlConnectTo(OKEY_SRV,'online');setTimeout(lobby,50)">● Sunucuya bağlı değil — dokun, tekrar bağlan</span>`;
+ const st=ok?`<b>SALONLAR</b><span>● Sunucuya bağlı${n?" · "+n+" oyuncu masalarda":""}</span>`:ONL.st==="try"?`<b>SALONLAR</b><span>● Bağlanılıyor…</span>`:`<b>SALONLAR</b><span class="rc" onclick="onlConnectTo(OKEY_SRV,'online');setTimeout(lobby,50)">● Sunucuya bağlı değil — dokun, tekrar bağlan</span>`;
  const card=x=>{const k=SALK[x.id]||["🎲","#c9a45a","#2d4f5a"],w=ok?why(x):"Sunucuya bağlı değil",off=!!w;
   return `<div class="sc${off?" off":""}" style="--k:${k[1]};--a:${k[2]}" onclick="homeEnter('${x.id}')"><div class="ic">${k[0]}</div><div class="nm" style="font-size:${Math.min(26,Math.floor(228/x.name.length))}px">${esc(x.name)}</div><div class="rg">${rng(x)}</div><div class="bt">${x.bets.length>1?x.bets.length+" bahis seçeneği":"Tek bahis"} 🪙</div><div class="ct">${ok?`👥 ${x.players||0} oyuncu · ${x.tables||0} masa`:"&nbsp;"}</div><div class="go">${off?esc(w):"GİR"}</div></div>`};
  const pv=`<div class="sc${ok?"":" off"}" style="--k:#f1d9a3;--a:#3a3a3a" onclick="goOnline()"><div class="ic">🔒</div><div class="nm" style="font-size:20px">Özel odalar</div><div class="rg">İstekle girilir</div><div class="bt">${ok?ONL.lobby.priv.length+" oda":"&nbsp;"}</div><div class="ct">${ok&&onlLast()?"↩ Son oyununa dön":"&nbsp;"}</div><div class="go">${ok?"AÇ":"Sunucuya bağlı değil"}</div></div>`;
@@ -1441,7 +1441,7 @@ function onlLeaveAsk(){const o=document.createElement("div");o.id="lv";o.classNa
 function optRow(){const r1=LB.r1!==false,as=!!LB.assist,hn=LB.hands||9;return `<p class="sm">Kaç el oynanacak</p><div class="g3">${[1,5,9].map(n=>`<button class="${hn===n?"p":""}" onclick="LB.hands=${n};lobby()">${n} el</button>`).join("")}</div><p class="sm">Masa kuralları</p><div class="g2"><button class="${r1?"p":""}" onclick="LB.r1=${!r1};lobby()">İlk tur açılmaz: ${r1?"Açık":"Kapalı"}</button><button class="${as?"p":""}" onclick="LB.assist=${!as};lobby()">${as?"Yardımlı":"Yardımsız"}</button></div><p class="sm">${as?"Yardımlı: ıstakada ceza taşları ve okey işaretli gelir; yere atılan işler taş ya da okey kendiliğinden cezalanır.":"Yardımsız: ceza taşlarını sen fark edersin, 'Ceza yaz' ile ihbar edersin."}${r1?" İlk turda kimse per açamaz.":" İlk turda da per açılabilir."}</p>`}
 // ---- online ekranları ----
 const fmtC=n=>Number(n||0).toLocaleString("tr-TR");
-function onlStatus(){if(ONL.kind==="online"&&ONL.st==="ok"&&ONL.hi){const n=ONL.lobby?ONL.lobby.salons.filter(s=>!s.local).reduce((a,s)=>a+s.players,0):0;return "● Sunucuya bağlı"+(n?" · "+n+" oyuncu salonlarda":"")}
+function onlStatus(){if(ONL.kind==="online"&&ONL.st==="ok"&&ONL.hi){const n=ONL.lobby?ONL.lobby.salons.filter(s=>!s.local).reduce((a,s)=>a+(s.players||0),0):0;return "● Sunucuya bağlı"+(n?" · "+n+" oyuncu masalarda":"")}
  if(ONL.st==="try")return "● Bağlanılıyor…";return "● Bağlı değil — dokun, tekrar bağlan"}
 function onlConnBox(kind){const err=ONL.msg?`<p class="sm" style="color:#ffb3a8">${esc(ONL.msg)}</p>`:"";
  const chip=ONL.st==="try"?'<span style="color:#f0b429">● Bağlanılıyor…</span>':'<span style="color:#ff7b6b">● Bağlı değil</span>';
@@ -1471,7 +1471,7 @@ function onlLanView(){
  <div style="display:flex;gap:8px"><input id="lanu" style="flex:1" placeholder="ws://192.168.1.23:3000" value="${esc(v)}"><button class="p" onclick="onlLanGo()">Bağlan</button></div>${ONL.kind==="lan"?onlConnBox("lan"):""}`}
 function onlSalonView(){const S=ONL.salon;if(!S)return '<p class="sm">Salon yükleniyor…</p>';
  const me=ONL.id,myT=S.tables.find(t=>t.seats.some(x=>x&&x.id===me));
- let h=`<p class="sm">${S.priv?"Özel oda · başkan: "+esc(S.owner||""):S.local?"Yerel ağ masaları":salRng(S)+" çip"} · salonda ${S.viewers} kişi</p>`;
+ let h=`<p class="sm">${S.priv?"Özel oda · başkan: "+esc(S.owner||""):S.local?"Yerel ağ masaları":salRng(S)+" çip"} · masalarda ${S.seated!=null?S.seated:S.tables.reduce((n,t)=>n+t.seats.filter(x=>x&&!x.bot).length,0)} oyuncu · salonda ${S.viewers} kişi</p>`;
  // özel oda yönetimi: masalar üstte kalsın diye açılır kapanır
  if(S.priv&&(S.role==="owner"||S.role==="helper")){const nq=(S.req||[]).length;
   h=h.replace("</p>",` · <button style="display:inline-block;width:auto;margin:0 0 0 6px;padding:4px 12px;font-size:13px" class="${nq?"p":""}" onclick="LB.padm=!LB.padm;lobby()">⚙ Oda yönetimi${nq?" · "+nq+" yeni istek":""} ${LB.padm?"▲":"▼"}</button></p>`);
