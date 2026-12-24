@@ -420,7 +420,11 @@ body{background-color:#0a2a2e!important}body[data-th="1"]{background-color:#2a0a
 .h2 .tgrid .tc .hd{font-size:17px}.h2 .tgrid .tc .hd i{font-size:13px}
 .h2 .tgrid .mt{height:104px}.h2 .tgrid .mt .st{width:36px;height:36px;font-size:21px}.h2 .tgrid .mt .fl{font-size:15px}
 .h2 .tgrid .tc .ru{font-size:13px}
-.h2 .tgrid .tc.new b{font-size:28px}.h2 .tgrid .tc.new span{font-size:56px}.h2 .tgrid .tc.new small{font-size:13px}
+.h2 .tgrid .tc.new b{font-size:28px}.h2 .tgrid .tc.new span{font-size:56px}
+.tgrid .mt .st em{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:1px;font:700 10px system-ui,sans-serif;font-style:normal;line-height:15px;color:#f3ead2;background:#000c;padding:0 6px;border-radius:7px;white-space:nowrap;max-width:96px;overflow:hidden;text-overflow:ellipsis;pointer-events:none;z-index:1}
+.tgrid .mt .s3 em{left:-8px;transform:none;max-width:78px}.tgrid .mt .s1 em{left:auto;right:-8px;transform:none;max-width:78px}
+.tgrid .mt:has(em) .fl{display:none}.tgrid .mt:has(em) .s2{top:10%}.tgrid .mt:has(em) .s0{top:72%}.tgrid .mt:has(em) .s1,.tgrid .mt:has(em) .s3{top:38%}
+
 /* el başı taş dağıtma animasyonu */
 #dealfx{position:fixed;inset:0;z-index:150;cursor:pointer}
 #dealfx .dt{position:fixed;left:0;top:0;width:30px;height:40px;margin:-20px 0 0 -15px;border-radius:5px;background:linear-gradient(#fffaf0,#e9dcbc);border:1px solid #b9a77a;box-shadow:2px 2px 0 #d8c89c,4px 4px 0 #c9b78a,0 6px 10px #0007;transition:transform .34s cubic-bezier(.25,.7,.3,1),opacity .2s .26s;will-change:transform}
@@ -1485,7 +1489,7 @@ function onlSalonView(){const S=ONL.salon;if(!S)return '<p class="sm">Salon yük
  h+=`<h3>Masalar (${S.tables.length})</h3><div class="tgrid"><div class="tc new" ${myT&&myT.started?'style="opacity:.5;pointer-events:none"':""} onclick="LB.openSet=true;onlCreateTable()"><span>＋</span><b>Masa aç</b><small>Kendi ayarlarınla yeni masa kur</small></div>`;
  S.tables.forEach(t=>{const mine=t.seats.some(x=>x&&x.id===me),dolu=t.seats.filter(x=>x).length,own=t.seats.find(x=>x&&x.id===t.owner);
   const stt=t.started?'<i class="g">oyunda</i>':dolu?`<i class="y">${dolu}/4</i>`:"<i>boş</i>";
-  const st=(x,i)=>!x&&!t.started?`<div class="st s${i} e on" title="${i+1}. koltuğa otur" onclick="event.stopPropagation();salSit('${t.id}',${i})">＋</div>`:`<div class="st s${i} ${x?"":"b"}" title="${x?esc(x.name):""}">${x?esc(x.av||"🙂"):"🤖"}</div>`;
+  const st=(x,i)=>!x&&!t.started?`<div class="st s${i} e on" title="${i+1}. koltuğa otur" onclick="event.stopPropagation();salSit('${t.id}',${i})">＋</div>`:`<div class="st s${i} ${x?"":"b"}" title="${x?esc(x.name):""}">${x?esc(x.av||"🙂")+`<em>${esc(x.id===me?"Sen":x.name)}</em>`:"🤖"}</div>`;
   const ck=t.started?`toast('Bu masada oyun sürüyor.')`:`LB.tid='${t.id}';lobby()`;
   h+=`<div class="tc${mine?" on":""}${t.started?" run":""}" onclick="${ck}"><div class="hd"><span>Masa ${esc(t.id)}</span>${stt}</div><div class="mt"><div class="fl">${t.started?"▶":t.seats.some(x=>!x)?"Otur":"Dolu"}</div>${t.seats.map(st).join("")}</div>
   <div class="ru">${t.mode==="team"?"Eşli":"Tekli"} · ${t.bet?fmtC(t.bet)+" 🪙":"bahissiz"} · ${t.hands||9} el · ${t.assist?"yardımlı":"yardımsız"}${t.r1===false?" · ilk turda açılır":""}${t.voice?" · 🎙":""}${own?"<br>👑 "+esc(own.name):""}</div></div>`});
