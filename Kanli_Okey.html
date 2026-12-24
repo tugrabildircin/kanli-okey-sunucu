@@ -642,7 +642,7 @@ function flagMelds(t){return G.table.filter(ml=>(ml.type!=="çift"&&!!addMeld(ml
 function setFlag(k,t){G.flags[k]=null;if(isOk(t))G.flags[k]={t,type:"okey"};else{const ms=flagMelds(t);if(ms.length)G.flags[k]={t,type:"işler",melds:ms}}}
 function mkClose(){const o=$("mkp");if(o)o.remove();if(typeof MKT!=="undefined")MKT=null;document.querySelectorAll(".t.hold").forEach(x=>x.classList.remove("hold"))}
 addEventListener("pointerdown",e=>{if(!e.target.closest||!e.target.closest("#mkp"))mkClose()},true);
-function mkEl(t){const i=G&&G.p?G.p[0].slots.indexOf(t):-1;return i>=0?document.querySelector('#rack .slot[data-i="'+i+'"] .t'):null}
+function mkEl(t){const i=G&&G.p&&t?G.p[0].slots.findIndex(x=>x&&x.id===t.id):-1;return i>=0?document.querySelector('#rack .slot[data-i="'+i+'"] .t'):null}
 let MKT=null;
 function mkPos(){const o=$("mkp");if(!o||!MKT)return;const el=mkEl(MKT);if(!el){mkClose();return}el.classList.add("hold");const r=el.getBoundingClientRect(),w=o.offsetWidth,h=o.offsetHeight;o.style.left=Math.max(4,Math.min(innerWidth-w-4,r.left+r.width/2-w/2))+"px";o.style.top=Math.max(4,r.top-h-6)+"px"}
 function mkOpen(el,t){mkClose();MKT=t;if(!el.isConnected)el=mkEl(t)||el;el.classList.add("hold");const r=el.getBoundingClientRect(),o=document.createElement("div");o.id="mkp";const cur=G.marks[t.id]||0;
