@@ -534,13 +534,19 @@ function bestSetWold(r){const b=bestSet(r),ws=r.filter(isOk);if(!ws.length)retur
   if(!ch)break;if(ch.i>=0)ms[ch.i]={ts:ch.ts,v:ch.v};else ms.push({ts:ch.ts,v:ch.v});ws.shift()}
  return{ms}}
 function srt(m){const me=G.p[0];G.nw=null;if(!G.big)G.nw=new Set(me.rack.filter(t=>!t.f&&t.c===G.ok.c&&t.n===G.ok.n&&effMark(t)!==2).map(t=>t.id));G.cap=true;try{srt0(m)}finally{G.nw=null;G.cap=false}render()}
+// Per olmayan taşlar: önce rakam; aynı rakamdakiler önceki taşın rengiyle başlar, sonraki rakamda bulunan renkle biter (sarı5 sarı6 mavi6 mavi7)
+function renkZinciri(ts){const byV=(a,b)=>(val(a)-val(b))||(fc(a).c-fc(b).c),s=ts.slice().sort(byV),gr=[];s.forEach(t=>{const g=gr[gr.length-1];if(g&&val(g[0])===val(t))g.push(t);else gr.push([t])});
+ const out=[];gr.forEach((g,i)=>{let a=g.slice();const prev=out.length?fc(out[out.length-1]).c:null,next=gr[i+1]?gr[i+1].map(t=>fc(t).c):[];
+  let first=null,last=null;if(prev!==null){const k=a.findIndex(t=>fc(t).c===prev);if(k>=0)first=a.splice(k,1)[0]}
+  if(a.length){const k=a.findIndex(t=>next.includes(fc(t).c));if(k>=0&&(a.length>1||!first||true))last=a.splice(k,1)[0]}
+  out.push(...(first?[first]:[]),...a,...(last?[last]:[]))});return out}
 function srt0(m){const me=G.p[0],groups=[];let rest=me.rack.slice();const byV=(a,b)=>(val(a)-val(b))||(fc(a).c-fc(b).c),wild=rest.filter(isOk);
  if(m){const b=bestSetW(rest);b.ms.forEach(x=>x.ts.forEach(t=>{const i=wild.indexOf(t);if(i>=0)wild.splice(i,1)}));b.ms.forEach(x=>{groups.push(sortRun(x.ts,x.v.type));rest=rest.filter(t=>!x.ts.includes(t))});
-  rest=rest.filter(t=>!isOk(t)).sort(byV);
+  rest=renkZinciri(rest.filter(t=>!isOk(t)));
   groups.push(rest.concat(wild));me.slots=layoutRest(groups)||layout(groups)||Array.from({length:30},(_,i)=>groups.flat()[i]||null);return}
  else{const key=t=>fc(t).c+"-"+fc(t).n,by={},used=new Set();rest=rest.filter(t=>!isOk(t));rest.forEach(t=>(by[key(t)]=by[key(t)]||[]).push(t));
   Object.values(by).sort((a,b)=>val(a[0])-val(b[0])).forEach(a=>{if(a.length>=2){groups.push(a.slice(0,2));a.slice(0,2).forEach(t=>used.add(t))}});
-  {let lo=rest.filter(t=>!used.has(t)).sort((a,b)=>val(b)-val(a));const wl=wild.slice();while(wl.length&&lo.length){groups.push([lo.shift(),wl.shift()])}groups.push(lo.sort(byV).concat(wl))}}
+  {let lo=rest.filter(t=>!used.has(t)).sort((a,b)=>val(b)-val(a));const wl=wild.slice();while(wl.length&&lo.length){groups.push([lo.shift(),wl.shift()])}groups.push(renkZinciri(lo).concat(wl))}}
  const flat=groups.flat();me.slots=layout(groups)||Array.from({length:30},(_,i)=>flat[i]||null)}
 function putBack(){if(G.over||G.turn!==0||G.phase!=="play")return;const me=G.p[0],t=G.must;pend.forEach(x=>me.rack.push(...x.tiles));pend=[];me.rack=me.rack.filter(x=>x!==t);G.p[G.takenFrom].disc.push(t);G.must=null;G.takenT=null;G.phase="draw";G.flags[3]=G.flagBak;G.log="Taşı geri koydun. Şimdi desteden çekebilirsin.";sel.clear();render()}
 function gdrag(ev,el,tap,drop,lim){ev.preventDefault();const x0=ev.clientX,y0=ev.clientY;let g=null;
