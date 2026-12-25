@@ -525,8 +525,8 @@ function layout(gs){const cols=15,sl=Array(30).fill(null);let pos=0;for(const g 
 function bestSetW(r){return bestSet(r)}
 // Seri diz: perler üstten dizilir; per olmayan taşlar (son grup) alt satırda, perlerden sonra boşluksuz tek blok
 function layoutRest(gs){const rest=gs[gs.length-1],pers=gs.slice(0,-1),sl=layout(pers.length?pers:[[]]);if(!sl)return null;
- let last=-1;sl.forEach((t,i)=>{if(t)last=i});let pos=Math.max(15,last<0?15:last+2);if(last===14)pos=15;
- if(pos+rest.length>30){if(rest.includes(null))return null;pos=30-rest.length}if(pos<=last)return null;rest.forEach((t,i)=>sl[pos+i]=t);return sl}
+ let last=-1;sl.forEach((t,i)=>{if(t)last=i});const mn=last<15?15:last+2;let pos=30-rest.length;
+ if(pos<mn&&rest.includes(null))return null;if(pos<=last)return null;rest.forEach((t,i)=>sl[pos+i]=t);return sl}
 function bestSetWold(r){const b=bestSet(r),ws=r.filter(isOk);if(!ws.length)return b;const ms=b.ms.map(x=>({ts:x.ts.slice(),v:x.v}));
  while(ws.length){const used=new Set(ms.flatMap(x=>x.ts)),loose=r.filter(t=>!isOk(t)&&!used.has(t)),wt=ws[0];let bg=0,ch=null;
   ms.forEach((x,i)=>{const ts=x.ts.concat(wt),v=evalMeld(ts);if(v&&v.value-x.v.value>bg){bg=v.value-x.v.value;ch={i,ts,v}}});
@@ -548,7 +548,7 @@ function kosular(ts,lv=2){const g=[];ts.forEach((t,i)=>{if(!i||ayrik(ts[i-1],t,l
 function layoutSplit(pers,runs){const sl=layout(pers.length?pers:[[]]);if(!sl)return null;let last=-1;sl.forEach((t,i)=>{if(t)last=i});if(last>=15)return null;
  const L=rs=>rs.reduce((n,g)=>n+g.length,0)+Math.max(0,rs.length-1);let k=runs.length;while(k>0&&L(runs.slice(k-1))<=15)k--;
  const top=runs.slice(0,k),bot=runs.slice(k),min=last<0?0:last+2;if(top.length&&min+L(top)>15)return null;let pos=15-L(top);
- top.forEach(g=>{g.forEach((t,i)=>sl[pos+i]=t);pos+=g.length+1});pos=15;bot.forEach(g=>{g.forEach((t,i)=>sl[pos+i]=t);pos+=g.length+1});return sl}
+ top.forEach(g=>{g.forEach((t,i)=>sl[pos+i]=t);pos+=g.length+1});pos=30-L(bot);bot.forEach(g=>{g.forEach((t,i)=>sl[pos+i]=t);pos+=g.length+1});return sl}
 function srt0(m){const me=G.p[0],groups=[];let rest=me.rack.slice();const byV=(a,b)=>(val(a)-val(b))||(fc(a).c-fc(b).c),wild=rest.filter(isOk);
  if(m){const b=bestSetW(rest);b.ms.forEach(x=>x.ts.forEach(t=>{const i=wild.indexOf(t);if(i>=0)wild.splice(i,1)}));b.ms.forEach(x=>{groups.push(sortRun(x.ts,x.v.type));rest=rest.filter(t=>!x.ts.includes(t))});
   rest=renkZinciri(rest.filter(t=>!isOk(t)));
