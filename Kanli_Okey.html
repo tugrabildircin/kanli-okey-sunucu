@@ -748,10 +748,17 @@ function mkPos(){const o=$("mkp");if(!o||!MKT)return;const el=mkEl(MKT);if(!el){
 function mkOpen(el,t){mkClose();MKT=t;if(!el.isConnected)el=mkEl(t)||el;el.classList.add("hold");const r=el.getBoundingClientRect(),o=document.createElement("div");o.id="mkp";const cur=effMark(t);
  [["Düz",0],["Ters",1],["Ceza",3]].forEach(([n,v])=>{const b=document.createElement("button");b.textContent=n;if(v===cur)b.className="on";b.onclick=()=>{G.marks[t.id]=v;mkClose();render()};o.appendChild(b)});
  document.body.appendChild(o);mkPos()}
+// Çift tıklayınca atılan taş ıstakadan atma köşesine uçar
+function atFx(src){try{const r=src.getBoundingClientRect();if(!r.width)return null;const g=src.cloneNode(true);g.classList.remove("sel","hold","new");
+ return ()=>{const te=document.querySelector("#c0 .t");if(!te)return;const b=te.getBoundingClientRect();let ov=$("drawfx");if(!ov){ov=document.createElement("div");ov.id="drawfx";document.body.appendChild(ov)}
+  g.style.cssText=`position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;margin:0;z-index:61;transform-origin:center center;transition:transform .34s cubic-bezier(.25,.7,.3,1);box-shadow:0 6px 12px #0008;pointer-events:none`;
+  ov.appendChild(g);te.style.visibility="hidden";void g.offsetWidth;
+  const dx=b.left+b.width/2-(r.left+r.width/2),dy=b.top+b.height/2-(r.top+r.height/2);g.style.transform=`translate(${dx}px,${dy}px) scale(${b.width/r.width},${b.height/r.height})`;try{snd([300],.03)}catch(e){}
+  setTimeout(()=>{g.remove();const t2=document.querySelector("#c0 .t");if(t2)t2.style.visibility="";te.style.visibility=""},360)}}catch(e){return null}}
 function dragStart(ev,t,i){ev.preventDefault();const x0=ev.clientX,y0=ev.clientY,el=ev.currentTarget;let g=null,held=false;const ht=setTimeout(()=>{if(!g){held=true;mkOpen(el,t)}},380);
  const mv=e=>{if(!g&&Math.hypot(e.clientX-x0,e.clientY-y0)>6){clearTimeout(ht);mkClose();g=el.cloneNode(true);g.style.cssText=`position:fixed;z-index:99;pointer-events:none;width:${el.getBoundingClientRect().width}px;height:${el.getBoundingClientRect().height}px;opacity:.9;transform:rotate(-4deg)`;document.body.appendChild(g);el.style.opacity=.25}if(g){ezShow(e.clientX,e.clientY,t);document.body.classList.add("drg");const dz=$("dzx");if(dz){const uu=document.elementFromPoint(e.clientX,e.clientY);dz.classList.toggle("hot",!!(uu&&uu.closest(".dz")))}}if(g){g.style.left=e.clientX-el.getBoundingClientRect().width/2+"px";g.style.top=e.clientY-el.getBoundingClientRect().height/2+"px";prevShow(e.clientX,e.clientY,i)}};
  const up=e=>{clearTimeout(ht);prevClear();removeEventListener("pointermove",mv);removeEventListener("pointerup",up);removeEventListener("pointercancel",up);
-  if(!g){if(held)return;const n=Date.now();if(LT.id===t.id&&n-LT.t<400){LT={};sel=new Set([t.id]);discard();sel=new Set();return render()}LT={id:t.id,t:n};return}
+  if(!g){if(held)return;const n=Date.now();if(LT.id===t.id&&n-LT.t<400){LT={};const fin=atFx(el);sel=new Set([t.id]);const d0=G.p[0].disc.length;discard();sel=new Set();render();if(fin&&G.p[0].disc.length>d0)fin();return}LT={id:t.id,t:n};return}
   g.remove();ezClear();document.body.classList.remove("drg");if($("dzx"))$("dzx").classList.remove("hot");const u=document.elementFromPoint(e.clientX,e.clientY),s=u&&u.closest(".slot"),MA=s?null:meldAt(e.clientX,e.clientY),m=MA&&MA.m,z=u&&u.closest(".dz"),sl=G.p[0].slots;
   const SW=s?-1:swapAt(e.clientX,e.clientY,t),PD=!s&&SW<0&&pairAt(e.clientX,e.clientY);
   if(SW>=0){sel=new Set([t.id]);islem(SW);sel=new Set();render()}
@@ -759,11 +766,18 @@ function dragStart(ev,t,i){ev.preventDefault();const x0=ev.clientX,y0=ev.clientY
   else if(s){const j=+s.dataset.i;placeAt(sl,i,j)}else if(m){sel=new Set([t.id]);islem(+m.dataset.i,isOk(t)?MA.sd:0);sel=new Set();render()}else if(z&&!G.over){sel=new Set([t.id]);discard();sel=new Set();render()}
   render()};
  addEventListener("pointermove",mv);addEventListener("pointerup",up);addEventListener("pointercancel",up)}
+// Desteden çekilen taşın ıstakadaki yeri: son perin (ya da çiftin) bitiminden bir boşluk sonra; olmazsa son taştan bir boşluk sonra
+function cekYer(me,nt){const sl=me.slots||(me.slots=Array(30).fill(null));for(let i=0;i<30;i++)if(sl[i]&&!me.rack.includes(sl[i]))sl[i]=null;
+ let end=-1;for(const r0 of [0,15]){let a=-1;for(let i=r0;i<=r0+15;i++){const x=i<r0+15?sl[i]:null;if(x&&a<0)a=i;if(!x&&a>=0){const run=sl.slice(a,i);let v=null;try{v=run.length>=2?evalMeld(run):null}catch(e){}if(v)end=Math.max(end,i-1);a=-1}}}
+ const free=j=>j>=0&&j<30&&!sl[j];let j=-1;
+ if(end>=0){const c=end+2;if(Math.floor(c/15)===Math.floor(end/15)&&free(c)&&free(c-1))j=c}
+ if(j<0){let l=-1;sl.forEach((x,i)=>{if(x)l=i});for(let k=(l+1)%15===0?l+1:l+2;k<30;k++)if(free(k)){j=k;break}if(j<0)j=sl.indexOf(null,l+1);if(j<0)j=sl.indexOf(null)}
+ if(j>=0)sl[j]=nt}
 function draw(src){if(G.over||G.turn!==0||G.phase!=="draw")return;const me=G.p[0];
  if(src===1&&me.turns===0&&G.r1){G.log="İlk turunda yerden taş alamazsın.";return render()}
  if(src===1&&!G.p[3].disc.length)return;if(src===1&&G.p[3].disc.length===1&&G.r1){G.log="Bir oyuncunun attığı ilk taş yerden alınamaz.";return render()}if(src===1&&G.p[3].disc.length&&G.p[3].disc[G.p[3].disc.length-1].rep){G.log="Ceza bildirilen taş yerden alınamaz.";return render()}G.cm=false;G.touched=new Set();G.sides=new Map();G.okPlaced=new Set();G.tn0=G.table.length;
  if(src===1){const t=G.p[3].disc.pop();G.flagBak=G.flags[3];G.flags[3]=null;me.rack.push(t);G.fresh=t.id;G.must=t;G.takenFrom=3;G.takenT=t;sel.clear();if(G.flagBak&&!DUMB&&!ONLG&&Math.random()<.6)setTimeout(()=>botRepTaken(t),2500+Math.random()*5000);G.log="Soldan aldın: bu taşı içeren yeni bir per/çift indirmelisin. Onu indirmeden başka per açamaz, işleyemez, atamazsın. Olmuyorsa 'Taşı geri koy'.";}
- else{if(!G.deck.length)return endHand(-1);{const nt=G.deck.pop();me.rack.push(nt);G.fresh=nt.id}G.must=null;G.log="Per yap, aç, işle ya da at."}
+ else{if(!G.deck.length)return endHand(-1);{const nt=G.deck.pop();me.rack.push(nt);G.fresh=nt.id;try{cekYer(me,nt)}catch(e){}}G.must=null;G.log="Per yap, aç, işle ya da at."}
  G.phase="play";render()}
 function mkMeld(){G.ord=true;G.cap=true;try{mkMeld0()}finally{G.ord=false;G.cap=false}}
 function mkMeld0(){if(G.over||G.turn!==0||G.phase!=="play")return;const me=G.p[0],ts=me.slots.filter(t=>t&&sel.has(t.id)),v=evalMeld(ts);
@@ -1778,7 +1792,7 @@ function ytLay(){const on=YT();document.body.classList.toggle("yt",on);if(!on||!
    const cx=(kk===2||kk===3)?M.left+pad+half:M.right-pad-half,cy=(kk===2||kk===1)?M.top+pad+half:M.bottom-pad-half;
    c.style.left=((cx-a.left)/kx-w/2)+"px";c.style.top=((cy-a.top)/ky-h/2)+"px";c.style.transform="rotate("+r+"deg) scale("+s2.toFixed(3)+")"}}
  // kaldırılan bilgi satırı: oyuncunun bir işleminden hemen sonra değişen mesaj kısa bildirim olarak çıkar
- if(G.log!==YTL){const was=YTL;YTL=G.log;if(was!==null&&G.log&&Date.now()-YTA<1500&&G.turn===0&&!G.over&&typeof toast==="function")toast(G.log)}}
+ if(G.log!==YTL){const was=YTL;YTL=G.log;if(was!==null&&G.log&&!/^(Per yap, aç, işle ya da at|Sıra sende)/.test(G.log)&&Date.now()-YTA<1500&&G.turn===0&&!G.over&&typeof toast==="function")toast(G.log)}}
 if(typeof document!=="undefined"&&document.addEventListener){document.addEventListener("pointerdown",()=>{YTA=Date.now()},true);document.addEventListener("click",()=>{YTA=Date.now()},true);addEventListener("resize",()=>{try{ytLay()}catch(e){}})}
 // ===== Desteden taş çekme animasyonu: sen çekince taş desteden ıstakadaki yerine, başkası çekince kapalı taş o oyuncuya uçar =====
 let DRW=null;
