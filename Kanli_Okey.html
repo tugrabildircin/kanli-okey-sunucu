@@ -1306,9 +1306,12 @@ function onlSeats(){const r=ONLG.me;SEATP=[0,1,2,3].map(l=>ONLG.seats[(l+r)%4]);
 function onlTo(id,data){onlSend({t:"msg",to:id,data})}
 function onlClone(){let c;try{c=structuredClone(G)}catch(e){return null}c.p.forEach(p=>{delete p.slots});delete c.marks;delete c._s;return c}
 // Yeni gelen masada kendi ıstaka dizilimini ve işaretlerini koru
-function onlKeep(g,old){const me=g.p[0],cur=old&&old.p&&old.p[0]&&old.p[0].slots&&old.hand===g.hand&&(old.bz||0)===(g.bz||0)?old.p[0].slots:[],by=new Map(me.rack.map(t=>[t.id,t]));
+function onlAyniEl(g,old){if(!(old&&old.p&&old.p[0]&&old.p[0].slots&&old.p[0].rack&&old.hand===g.hand&&(old.bz||0)===(g.bz||0)))return false;
+ // yeni bir oyunun 1. eli de "El 1"dir: eski dizilimi yalnızca ıstakadaki taşlar gerçekten aynı eldense koru
+ const o=new Set(old.p[0].rack.map(t=>t.id)),ort=g.p[0].rack.filter(t=>o.has(t.id)).length;return ort>=Math.min(g.p[0].rack.length,old.p[0].rack.length)-2}
+function onlKeep(g,old){const me=g.p[0],ayni=onlAyniEl(g,old),cur=ayni?old.p[0].slots:[],by=new Map(me.rack.map(t=>[t.id,t]));
  me.slots=Array(30).fill(null);cur.forEach((t,i)=>{if(t&&by.has(t.id)){me.slots[i]=by.get(t.id);by.delete(t.id)}});
- g.marks=old&&old.hand===g.hand&&(old.bz||0)===(g.bz||0)&&old.marks?old.marks:{};g._s=old&&old._s;return g}
+ g.marks=ayni&&old.marks?old.marks:{};g._s=old&&old._s;return g}
 function onlTok(){let t="";try{t=localStorage.getItem("ok_tok")||""}catch(e){}if(!t){t=Math.random().toString(36).slice(2)+Date.now().toString(36);try{localStorage.setItem("ok_tok",t)}catch(e){}}return t}
 function onlLast(c){try{if(c)localStorage.setItem("ok_room",JSON.stringify({c,t:Date.now()}));else{const o=JSON.parse(localStorage.getItem("ok_room")||"null");return o&&Date.now()-o.t<3*3600e3?o.c:""}}catch(e){}return ""}
 
