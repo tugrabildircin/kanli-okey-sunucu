@@ -430,6 +430,10 @@ body{background-color:#0a2a2e!important}body[data-th="1"]{background-color:#2a0a
 #dealfx .dt{position:fixed;left:0;top:0;width:30px;height:40px;margin:-20px 0 0 -15px;border-radius:5px;background:linear-gradient(#fffaf0,#e9dcbc);border:1px solid #b9a77a;box-shadow:2px 2px 0 #d8c89c,4px 4px 0 #c9b78a,0 6px 10px #0007;transition:transform .34s cubic-bezier(.25,.7,.3,1),opacity .2s .26s;will-change:transform}
 #dealfx .dt.one{width:var(--tw,30px);height:var(--th,40px);margin:calc(var(--th,40px)/-2) 0 0 calc(var(--tw,30px)/-2);box-shadow:0 4px 8px #0007;opacity:1!important}
 #dealfx .dt.sg{width:24px;height:32px;margin:-16px 0 0 -12px;box-shadow:0 4px 8px #0007}
+#drawfx{position:fixed;inset:0;z-index:60;pointer-events:none}
+#drawfx .dt{position:fixed;left:0;top:0;border-radius:5px;background:linear-gradient(#fffaf0,#e9dcbc);border:1px solid #b9a77a;box-shadow:0 5px 10px #0008;transition:transform .38s cubic-bezier(.25,.7,.3,1);will-change:transform}
+#drawfx .dt.one{width:var(--tw,30px);height:var(--th,40px);margin:calc(var(--th,40px)/-2) 0 0 calc(var(--tw,30px)/-2)}
+#drawfx .dt.sg{width:24px;height:32px;margin:-16px 0 0 -12px}
 #dealfx .sk{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);font:600 12px system-ui;color:#fff;background:#0008;padding:4px 12px;border-radius:12px;opacity:.85}
 #mid .t.pop{animation:dpop .5s ease-out}
 @keyframes dpop{0%{transform:rotateY(90deg) scale(.6)}60%{transform:rotateY(0) scale(1.25)}100%{transform:scale(1)}}
@@ -1602,7 +1606,27 @@ function dzLayout(){const c=$("c0"),bd=document.querySelector(".board");let z=$(
  let L=r.left-4,T=s1&&s1.bottom<r.top?s1.bottom+6:r.top-50,B=rr&&rr.top>r.bottom?rr.top-4:r.bottom+20,Rt=Math.min(innerWidth-2,r.right+70);
  if(ml&&ml.right<r.left)L=Math.max(L,ml.right+3);
  z.style.left=L+"px";z.style.top=T+"px";z.style.width=Math.max(0,Rt-L)+"px";z.style.height=Math.max(0,B-T)+"px"}
-(function(){const _r=render;render=function(){const r=_r.apply(this,arguments);try{dzLayout()}catch(e){}try{bzUI()}catch(e){}try{tbLayout()}catch(e){}try{mkPos()}catch(e){}return r}})();
+(function(){const _r=render;render=function(){const r=_r.apply(this,arguments);try{dzLayout()}catch(e){}try{bzUI()}catch(e){}try{tbLayout()}catch(e){}try{mkPos()}catch(e){}try{drawFx()}catch(e){}return r}})();
+// ===== Desteden taş çekme animasyonu: sen çekince taş desteden ıstakadaki yerine, başkası çekince kapalı taş o oyuncuya uçar =====
+let DRW=null;
+function drawFx(){if(!G||!G.p||!G.deck){DRW=null;return}const me=G.p[0],key=G.hand+"|"+(G.bz||0)+"|"+G.start,n=G.deck.length;
+ const st={key,n,turn:G.turn,ids:new Set(me.rack.map(t=>t.id)),lens:G.p.map(p=>p.rack.length),hide:DRW&&DRW.key===key?DRW.hide:new Set()};
+ const old=DRW;DRW=st;
+ if(old&&old.key===key&&n===old.n-1&&!G.over&&!(typeof DEAL!=="undefined"&&DEAL)&&!$("hm")&&$("rack")){
+  const yeni=me.rack.find(t=>!old.ids.has(t.id));let k=yeni?0:-1;
+  if(k<0){for(let j=1;j<4;j++)if(G.p[j].rack.length>old.lens[j])k=j;if(k<0&&old.turn!==0)k=old.turn}
+  if(k>=0){const ctr=e=>{if(!e)return null;const r=e.getBoundingClientRect();return r.width?{x:r.left+r.width/2,y:r.top+r.height/2}:null};
+   const from=ctr(document.querySelector("#mid .deck"));let ov=$("drawfx");if(!ov){ov=document.createElement("div");ov.id="drawfx";document.body.appendChild(ov)}
+   let to=null,cls="dt sg";
+   if(k===0){const si=me.slots.findIndex(t=>t&&t.id===yeni.id),el=si>=0?document.querySelector(`#rack .slot[data-i="${si}"] .t`):null;to=ctr(el);cls="dt one";
+    if(el){const b=el.getBoundingClientRect();document.documentElement.style.setProperty("--tw",b.width+"px");document.documentElement.style.setProperty("--th",b.height+"px")}
+    st.hide.add(yeni.id)}
+   else to=ctr($("s"+k))||ctr($("c"+k));
+   if(from&&to){const t=document.createElement("div");t.className=cls;t.style.transform=`translate(${from.x}px,${from.y}px)`;ov.appendChild(t);void t.offsetWidth;
+    t.style.transform=`translate(${to.x}px,${to.y}px)`;try{snd([420],.03)}catch(e){}
+    setTimeout(()=>{t.remove();if(k===0&&yeni){st.hide.delete(yeni.id);drawMask()}},400)}else if(k===0)st.hide.delete(yeni.id)}}
+ drawMask()}
+function drawMask(){if(!DRW||!G||!G.p)return;const me=G.p[0];document.querySelectorAll("#rack .slot").forEach(s=>{const t=s.querySelector(".t"),x=me.slots[+s.dataset.i];if(t&&x&&!(typeof DEAL!=="undefined"&&DEAL))t.style.visibility=DRW.hide.has(x.id)?"hidden":""})}
 // ===== Süre çubukları: her oyuncunun önünde, masanın kendi kenarına paralel =====
 function tbLayout(){const bd=document.querySelector(".board"),qs=[...document.querySelectorAll(".qb")].filter(e=>e.offsetParent!==null);
  const vis=bd&&qs.length&&!$("hm")&&G&&G.p&&bd.offsetParent!==null;
