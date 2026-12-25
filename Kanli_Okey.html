@@ -474,6 +474,43 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .tbx{position:fixed;z-index:3;border-radius:4px;background:#00000066;box-shadow:inset 0 0 0 1px #ffffff22;pointer-events:none}
 .tbx i{position:absolute;border-radius:4px;display:none;background:#4fd16b;box-shadow:0 0 8px #4fd16b;transition:all .12s linear}
 .tbx.on i{display:block}.tbx.y i{background:#f0c14b;box-shadow:0 0 8px #f0c14b}.tbx.r i{background:#ef5350;box-shadow:0 0 8px #ef5350}.stage{overflow:hidden!important}.qb,#mel{overflow-x:hidden!important}
+
+#sc .box h2{margin:2px 0 4px}#sc .box p.sm{margin:0 0 6px}#sc table td,#sc table th{padding:2px 8px!important;line-height:1.25}
+#dt .box{max-width:700px!important}#dt .hchips button{padding:4px 9px!important;margin:2px!important}
+/* ===== kaydırmasız ekranlar ===== */
+.h2 .card .lb,.box.lb,.ovl .box,#mroom .mset .bx,#tu .box{overflow:hidden!important}
+.tgrid,.h2 .sal.prow,.rackbox,.qb{overflow:hidden!important;scroll-snap-type:none!important}
+.h2 .card .hpg{position:absolute;right:26px;top:12px;margin:0;z-index:2}
+.h2.wm .card{width:1180px;margin-left:-590px}
+.kol2{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+.h2 .card .kol2 .g3{grid-template-columns:repeat(3,1fr)}
+.h2 .card .kol2 .sg{grid-template-columns:repeat(3,1fr)}
+.h2 .card .kol2 .sg b{font-size:22px}
+.h2 .card .kol2 .li{margin:6px 0;padding:8px 12px}
+.h2 .card .kol2 h3{margin:4px 0 6px}
+.h2 .card .avs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.h2 .card .avt{background:linear-gradient(#ffffff10,#00000030);border:1px solid #c9a45a55;border-radius:10px;padding:6px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.h2 .card .avt span{font-size:38px;line-height:1.15}
+.h2 .card .avt small{color:#9fc3c0;font-size:14px!important}
+.h2 .card .avt button{padding:6px 10px!important;font-size:15px!important;margin:2px 0 0!important}
+.h2 .card .kr>div{margin:0 0 6px}
+#mroom .mset .bx{width:min(94vw,860px)!important;max-height:94vh!important;padding:12px 16px!important}
+#mroom .mset .kol2{gap:16px}
+#mroom .mset .kol2 .rw{margin-top:5px}
+#mroom .mset .kol2 .rw button{padding:7px 6px;min-width:0;font-size:13px}
+#mroom .mset p{margin:6px 0 2px}
+#mroom .mset p.nt{margin:8px 0 0;font-size:11px}
+#mroom .mset .ft{margin-top:8px}
+#mroom .mset .ft button{padding:8px}
+#tu .box{max-width:760px!important}
+#tu .exr{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#tu .exr .ex{margin:4px 0}
+.pgn,.hpg{display:flex;align-items:center;justify-content:center;gap:16px;margin:6px 0 0;flex:none}
+.pgn button,.hpg button{min-width:58px;padding:4px 16px!important;margin:0!important;font:900 20px/1.2 system-ui!important;border-radius:10px;cursor:pointer}
+.pgn button:disabled,.hpg button:disabled{opacity:.35;cursor:default}
+.pgn span,.hpg span{font:700 15px system-ui;min-width:56px;text-align:center;opacity:.85}
+.hpg span{color:#f3ead2}
+.pgs>.pg{display:flow-root}
 </style></head><body><main>
 
 <div class="stage"><div class="seat" id="s2"></div>
@@ -990,7 +1027,7 @@ const RULES_NEW="<b>Bu oyunda uygulanan kurallar</b><br>• Hiçbir oyuncunun at
 const TT=(c,n)=>`<div class="t c${c}">${n}<i>●</i></div>`,TO=()=>`<div class="t c1">★<i>okey</i></div>`,TR=a=>`<div class="tr">${a.join("")}</div>`;
 const TUS=[
  {h:"Oyunun amacı",b:()=>`<p>Kanlı Okey 4 kişiyle oynanır. Istakandaki taşları <b>perlere</b> dizip elini bitirmeye çalışırsın. Oyunda <b>en az ceza alan kazanır</b>.</p><p>Toplam 106 taş var: 4 renk (kırmızı, siyah, mavi, sarı) × 1–13 × 2 takım ve 2 sahte okey.</p>`+TR([TT(0,1),TT(1,7),TT(2,12),TT(3,13),TO()])},
- {h:"Per nedir?",b:()=>`<div class="ex"><b>Seri</b> · aynı renk, ardışık sayılar, en az 3 taş${TR([TT(2,4),TT(2,5),TT(2,6)])}<small>1'den 13'e sıralı gider; 13'ten sonra 1 gelmez.</small></div><div class="ex"><b>Küt</b> · aynı sayı, farklı renkler, 3 ya da 4 taş${TR([TT(0,8),TT(1,8),TT(2,8)])}</div><div class="ex"><b>Çift</b> · aynı renk ve aynı sayıdan iki taş${TR([TT(3,5),TT(3,5)])}<small>Çiftlerle de açılabilir (Çift aç butonu).</small></div>`},
+ {h:"Per nedir?",b:()=>`<div class="exr"><div class="ex"><b>Seri</b> · aynı renk, ardışık sayılar, en az 3 taş${TR([TT(2,4),TT(2,5),TT(2,6)])}<small>1'den 13'e sıralı gider; 13'ten sonra 1 gelmez.</small></div><div class="ex"><b>Küt</b> · aynı sayı, farklı renkler, 3 ya da 4 taş${TR([TT(0,8),TT(1,8),TT(2,8)])}</div><div class="ex"><b>Çift</b> · aynı renk ve aynı sayıdan iki taş${TR([TT(3,5),TT(3,5)])}<small>Çiftlerle de açılabilir (Çift aç butonu).</small></div></div>`},
  {h:"Okey (joker)",b:()=>`<p>Gösterge taşının <b>bir fazlası okeydir</b> ve istediğin taşın yerine geçer. Örnek: gösterge mavi 6 ise okey mavi 7'dir.</p>${TR([TT(2,6),"<span style='align-self:center'>→</span>",`<div class="t c2">7<i>okey</i></div>`])}<p>Sahte okey (★) gerçek okeyin yerini tutar. İlk elde (büyük el) gösterge yoktur ve sahte okeyler joker sayılır.</p>`},
  {h:"Deneme: seri bul",q:"Bu taşlardan bir seri oluşturan 3 taşa dokun, sonra Kontrol et'e bas.",pick:{t:[[2,5],[0,9],[2,6],[1,9],[2,7],[3,2],[1,11],[0,4]],need:[0,2,4],ok:"Doğru! Mavi 5-6-7 aynı renkten ardışık bir seri.",no:"Biraz daha dikkat: seri aynı renkten ve ardışık sayılardan oluşur."}},
  {h:"Sıranın akışı",b:()=>`<p><b>1.</b> Desteden bir taş çek ya da solundaki oyuncunun attığı taşı al (aldığın taşı bir perde kullanmak zorundasın).</p><p><b>2.</b> İstersen per aç ya da yere inmiş perlere taş işle.</p><p><b>3.</b> Bir taş at; sıra sonrakine geçer.</p><p class="sm">İlk turunda per açamaz ve yerden taş alamazsın. Hiçbir oyuncunun attığı ilk taş da alınamaz. Her tur 45 saniyen var.</p>`},
@@ -1113,13 +1150,16 @@ function mrSet(k,v){if(!MSET)return;MSET[k]=v;if(k==="voice"&&!v)MSET.openMic=fa
 function mrSetSave(){if(!MSET)return;LB.tmode=MSET.mode;LB.tbet=MSET.bet;LB.r1=MSET.r1;LB.assist=MSET.assist;LB.hands=MSET.hands;LB.iki=MSET.iki;LB.tek=MSET.tek;LB.voice=MSET.voice;LB.openMic=MSET.openMic;onlSend(Object.assign({t:"tset"},MSET));MSET=null;onlRoom()}
 function mrSetHtml(){const M=MSET,S=ONL.salon,bt=(S&&S.bets)||[M.bet],B=(k,v,l)=>`<button class="${M[k]===v?"p":""}" onclick="mrSet('${k}',${typeof v==="string"?`'${v}'`:v})">${l}</button>`;
  return `<div class="mset" onclick="if(event.target===this){MSET=null;onlRoom()}"><div class="bx"><h3>⚙ Masa ayarları</h3>
+ <div class="kol2"><div>
  <p>Oyun türü</p><div class="rw">${B("mode","solo","Tekli")}${B("mode","team","Eşli")}</div>
  <p>Kaç el oynanacak</p><div class="rw">${[1,5,9].map(n=>B("hands",n,n+" el")).join("")}</div>
- <p>Masa kuralları</p><div class="rw">${B("r1",true,"İlk tur açılmaz")}${B("r1",false,"İlk turda açılabilir")}</div><div class="rw" style="margin-top:6px">${B("assist",false,"Yardımsız")}${B("assist",true,"Yardımlı")}</div><div class="rw" style="margin-top:6px">${B("iki",false,"2 ayrı perle bitilir")}${B("iki",true,"2 ayrı perle bitilmez")}</div><div class="rw" style="margin-top:6px">${B("tek",false,"Okeyle çok taş işlenir")}${B("tek",true,"Tek taş işlemi")}</div>
  <p>Sesli sohbet</p><div class="rw">${B("voice",true,"🎙 Açık")}${B("voice",false,"Kapalı")}</div>
- <p>Açık mikrofon ${M.voice?"":"(sesli sohbet kapalıyken kullanılamaz)"}</p><div class="rw" style="${M.voice?"":"opacity:.45;pointer-events:none"}">${B("openMic",false,"Kapalı · sadece bas-konuş")}${B("openMic",true,"İzinli")}</div>
+ <p>Açık mikrofon ${M.voice?"":"(sesli sohbet kapalı)"}</p><div class="rw" style="${M.voice?"":"opacity:.45;pointer-events:none"}">${B("openMic",false,"Sadece bas-konuş")}${B("openMic",true,"İzinli")}</div>
+ </div><div>
+ <p>Masa kuralları</p><div class="rw">${B("r1",true,"İlk tur açılmaz")}${B("r1",false,"İlk turda açılabilir")}</div><div class="rw">${B("assist",false,"Yardımsız")}${B("assist",true,"Yardımlı")}</div><div class="rw">${B("iki",false,"2 ayrı perle bitilir")}${B("iki",true,"2 ayrı perle bitilmez")}</div><div class="rw">${B("tek",false,"Okeyle çok taş işlenir")}${B("tek",true,"Tek taş işlemi")}</div>
  ${bt.length>1?`<p>Bahis</p><div class="rw">${bt.map(b=>B("bet",b,b?fmtC(b)+" 🪙":"Bahissiz")).join("")}</div>`:`<p>Bu salonda bahis: ${fmtC(bt[0])} 🪙</p>`}
- <p>Ayar değişince oyuncuların hazır durumu iptal olur; yeni ayarlarla oynamak için tekrar Hazır'a basarlar.</p>
+ </div></div>
+ <p class="nt">Ayar değişince oyuncuların hazır durumu iptal olur; yeni ayarlarla oynamak için tekrar Hazır'a basarlar.</p>
  <div class="ft"><button onclick="MSET=null;onlRoom()">Vazgeç</button><button class="p" onclick="mrSetSave()">Kaydet</button></div></div></div>`}
 function mrLeave(){MSET=null;const S=ONL.salon,T=S&&S.tables.find(t=>t.id===LB.tid),me=ONL.id;if(T&&T.seats.some(x=>x&&x.id===me)){LB.left=T.id;onlStand()}LB.tid=null;mrClose();lobby()}
 function onlKick(tid,i){onlSend({t:"kick",table:tid,seat:i})}
@@ -1194,29 +1234,72 @@ function lobby(){const o=$("hm");if(!o){mrClose();return}if(LB.tab!=="salon")mrC
  const tile=(ic,lb,t,n)=>`<button onclick="go('${t}')"><span>${ic}</span>${lb}${n?`<i class="bdg">${n}</i>`:""}</button>`;
  const modeRow=`<div class="g2"><button class="${T?"":"p"}" onclick="LB.mode='solo';lobby()">Tekli</button><button class="${T?"p":""}" onclick="LB.mode='team';lobby()">Eşli</button></div>`;
  if(tab==="home")body=`<button class="big" onclick="goOnline()">ONLINE OYNA<small>${onlStatus()}</small></button><div class="g2"><button onclick="go('bots')">🤖 Botlarla oyna</button><button onclick="goLan()">📶 Ağda oyna</button></div><div class="tg">${tile("👥","Arkadaşlar","friends")}${tile("🏆","Liderlik","board")}${tile("🛒","Mağaza","store")}${tile("✉️","Mesajlar","msgs",um)}${tile("🔔","Bildirimler","notifs",un)}${tile("🎁","Ücretsiz coin","ads")}${tile("👤","Profil","profile")}${`<button onclick="tutStart()"><span>🎓</span>Öğrenme oyunu</button>`}${tile("📖","Kurallar","rules")}${tile("⚙️","Ayarlar","settings")}</div>${PR.chips<500?`<button onclick="PR.chips+=3000;savePR();addNt('Çip yüklendi: +3000 🪙');lobby()">Çip yükle +3000</button>`:""}`;
- else if(tab==="bots")body=`<p class="sm">Masanı kendin kur: oyun türünü, kuralları ve bahsi seç, boş koltuklara botlar oturur. İnternet gerekmez.</p>${modeRow}${optRow()}<p class="sm">Bahis</p><div class="g3">${[0,100,500,1000,5000].map(b=>`<button class="${(LB.bet||0)===b?"p":""}" onclick="LB.bet=${b};lobby()">${b?b+" 🪙":"Bahissiz"}</button>`).join("")}</div><button class="big" onclick="playRoom(LB.bet||0)">Masayı kur ve başla<small>${T?"Eşli: sen ve karşındaki bot bir takım":"Tekli: herkes kendi için"}</small></button>`;
+ else if(tab==="bots")body=`<div class="kol2"><div><p class="sm" style="margin-top:0">Masanı kendin kur: oyun türünü, kuralları ve bahsi seç, boş koltuklara botlar oturur. İnternet gerekmez.</p>${modeRow}${optRow()}</div><div><p class="sm" style="margin-top:0">Bahis</p><div class="g3">${[0,100,500,1000,5000].map(b=>`<button class="${(LB.bet||0)===b?"p":""}" onclick="LB.bet=${b};lobby()">${b?b+" 🪙":"Bahissiz"}</button>`).join("")}</div><button class="big" onclick="playRoom(LB.bet||0)">Masayı kur ve başla<small>${T?"Eşli: sen ve karşındaki bot bir takım":"Tekli: herkes kendi için"}</small></button></div></div>`;
  else if(tab==="friends")body=`<h3>Arkadaşlar</h3>`+FR.map(f=>`<div class="li"><div><span class="dot${f[1]?"":" off"}"></span>${esc(f[0])} <small>${f[1]?"çevrim içi (bot)":"çevrim dışı (bot)"}</small></div><button ${f[1]?"":"disabled"} onclick="playRoom(100)">Davet et</button></div>`).join("")+`<p class="sm">Arkadaş kodun: <b>${esc(PR.code)}</b></p><p class="sm">Gerçek oyuncularla arkadaşlık ve çevrim içi masa henüz yok; şimdilik arkadaş listesi botlardan oluşuyor.</p>`;
  else if(tab==="board"){const rows=LBOTS.map(b=>({n:b[0],v:LB.lb==="chips"?b[1]:b[2],me:0})).concat([{n:PR.name,v:LB.lb==="chips"?PR.chips:st.w,me:1}]).sort((a,b)=>b.v-a.v);
   body=`<div class="g2"><button class="${LB.lb==="chips"?"p":""}" onclick="LB.lb='chips';lobby()">Çip</button><button class="${LB.lb==="wins"?"p":""}" onclick="LB.lb='wins';lobby()">Galibiyet</button></div>`+rows.map((r,i)=>`<div class="li${r.me?" me":""}"><span>${i+1}. ${esc(r.n)}${r.me?" (sen)":""}</span><b>${r.v}${LB.lb==="chips"?" 🪙":""}</b></div>`).join("")+`<p class="sm">Bu tablo yerel: diğer isimler örnek oyunculardır, gerçek çevrim içi sıralama değil.</p>`}
  else if(tab==="store"){const it=(k,id,nm,pr)=>{const own=PR.own[k][id],on=k==="av"?PR.av===id:th===+id;return `<div class="li"><div>${esc(nm)}${pr&&!own?`<small>${pr} 🪙</small>`:""}</div>${own?`<button class="${on?"p":""}" onclick="useIt('${k}','${id}')">${on?"Seçili":"Kullan"}</button>`:`<button ${PR.chips<pr?"disabled":""} onclick="buy('${k}','${id}',${pr})">Satın al</button>`}</div>`};
-  body=`<h3>Masa renkleri</h3>`+[0,1,2].map(i=>it("th",i,THN[i],i?1500:0)).join("")+`<h3>Avatarlar</h3>`+AVS.map((a,i)=>it("av",a,a+" avatar",i?400:0)).join("")+`<p class="sm">Mağazada yalnızca oyun içi çiple alışveriş yapılır; gerçek para kullanılmaz.</p>`}
+  const at=(a,pr)=>{const own=PR.own.av[a],on=PR.av===a;return `<div class="avt"><span>${a}</span>${own?`<button class="${on?"p":""}" onclick="useIt('av','${a}')">${on?"Seçili":"Kullan"}</button>`:`<small>${pr} 🪙</small><button ${PR.chips<pr?"disabled":""} onclick="buy('av','${a}',${pr})">Al</button>`}</div>`};
+  body=`<div class="kol2"><div><h3 style="margin-top:0">Masa renkleri</h3>`+[0,1,2].map(i=>it("th",i,THN[i],i?1500:0)).join("")+`<p class="sm">Mağazada yalnızca oyun içi çiple alışveriş yapılır; gerçek para kullanılmaz.</p></div><div><h3 style="margin-top:0">Avatarlar</h3><div class="avs">`+AVS.map((a,i)=>at(a,i?400:0)).join("")+`</div></div></div>`}
  else if(tab==="msgs"){body=PR.ms.length?PR.ms.map(m=>`<div class="li${m.r?"":" un"}"><div>${esc(m.f)}<small>${esc(m.x)}</small></div><small>${ago(m.t)}</small></div>`).join("")+`<button style="margin-top:8px" onclick="PR.ms=[];savePR();lobby()">Tümünü sil</button>`:`<p class="sm">Mesajın yok.</p>`;PR.ms.forEach(m=>m.r=1);savePR()}
  else if(tab==="notifs"){body=PR.nt.length?PR.nt.map(m=>`<div class="li${m.r?"":" un"}"><div>${esc(m.x)}</div><small>${ago(m.t)}</small></div>`).join("")+`<button style="margin-top:8px" onclick="PR.nt=[];savePR();lobby()">Tümünü temizle</button>`:`<p class="sm">Bildirimin yok.</p>`;PR.nt.forEach(m=>m.r=1);savePR()}
  else if(tab==="ads"){const left=adLeft();body=`<p>Reklam izleyerek <b>+500 🪙</b> kazan. Bugün kalan hakkın: <b>${left}/5</b></p>`+(LB.adRun?`<button class="big" disabled>Reklam oynatılıyor… ${LB.adRun}</button>`:`<button class="big" ${left<=0?"disabled":""} onclick="watchAd()">Reklam izle +500 🪙</button>`)+`<p class="sm">Gerçek reklam gösterilmiyor; bu sekme ödül akışının simülasyonudur. İzlemeler arasında 30 sn bekleme var.</p>`}
  else if(tab==="profile"){const own=Object.keys(PR.own.av).length+Object.keys(PR.own.th).length;const bd=[["İlk galibiyet",st.w>=1],["10 oyun",st.g>=10],["20.000 🪙",PR.chips>=20000],["Koleksiyoncu (4 eşya)",own>=4]];
-  body=`<div style="text-align:center"><div class="pa xl" style="--ps:96px;margin:0 auto 6px;cursor:default;${paStyle(0)}">${esc(PR.av)}</div><button class="p" onclick="pickPhoto()">📷 Fotoğraf yükle</button>${PR.photo?'<button onclick="delPhoto()">Kaldır</button>':""}<p class="sm">Fotoğraf bu cihazda saklanır; çevrimiçi oyunda diğer oyunculara görünür.</p></div><div class="avg">${AVS.filter(a=>PR.own.av[a]).map(a=>`<button class="${PR.av===a?"p":""}" onclick="useIt('av','${a}')">${a}</button>`).join("")}</div><input value="${esc(PR.name)}" maxlength="14" onchange="PR.name=this.value.trim()||PR.name;savePR();lobby()"><div class="sg"><div><b>${st.g}</b>oyun</div><div><b>${st.w}</b>galibiyet</div><div><b>${st.b===null?"–":st.b}</b>en iyi ceza</div><div><b>${st.g?Math.round(st.t/st.g):"–"}</b>ort. ceza</div><div><b>${L.l}</b>seviye</div><div><b>${PR.chips}</b>çip</div></div><h3>Rozetler</h3>`+bd.map(b=>`<div class="li"><span>${b[1]?"✅":"🔒"} ${b[0]}</span></div>`).join("")}
+  body=`<div class="kol2"><div><div style="text-align:center"><div class="pa xl" style="--ps:96px;margin:0 auto 6px;cursor:default;${paStyle(0)}">${esc(PR.av)}</div><button class="p" onclick="pickPhoto()">📷 Fotoğraf yükle</button>${PR.photo?'<button onclick="delPhoto()">Kaldır</button>':""}<p class="sm">Fotoğraf bu cihazda saklanır; çevrimiçi oyunda diğer oyunculara görünür.</p></div><div class="avg">${AVS.filter(a=>PR.own.av[a]).map(a=>`<button class="${PR.av===a?"p":""}" onclick="useIt('av','${a}')">${a}</button>`).join("")}</div><input value="${esc(PR.name)}" maxlength="14" onchange="PR.name=this.value.trim()||PR.name;savePR();lobby()"></div><div><div class="sg"><div><b>${st.g}</b>oyun</div><div><b>${st.w}</b>galibiyet</div><div><b>${st.b===null?"–":st.b}</b>en iyi ceza</div><div><b>${st.g?Math.round(st.t/st.g):"–"}</b>ort. ceza</div><div><b>${L.l}</b>seviye</div><div><b>${PR.chips}</b>çip</div></div><h3>Rozetler</h3><div class="rzg">`+bd.map(b=>`<div class="li"><span>${b[1]?"✅":"🔒"} ${b[0]}</span></div>`).join("")+`</div></div></div>`}
  else if(tab==="online")body=onlOnlineView();
  else if(tab==="lan")body=onlLanView();
  else if(tab==="salon"){body=onlSalonView();setTimeout(onlRoom,0)}
- else if(tab==="rules")body=`<div class="sm" style="font-size:13px;line-height:1.55">${RULES_NEW}${RULES_HTML}</div>`;
+ else if(tab==="rules")body=`<div class="sm kr" style="font-size:13px;line-height:1.55">${(RULES_NEW+RULES_HTML).split(/<br\s*\/?>/).filter(x=>x.trim()).map(x=>`<div>${x}</div>`).join("")}</div>`;
  else if(tab==="settings"){body=`<div class="li"><span>Ses</span><button onclick="togSnd();lobby()">${mute?"Kapalı":"Açık"}</button></div><div class="li"><span>Masa rengi</span><button onclick="togTh();lobby()">${THN[th]}</button></div><div class="li"><span>Deneme botları <small>(ceza taşı atar, ihbar etmez)</small></span><button onclick="togDumb();lobby()">${DUMB?"Açık":"Kapalı"}</button></div><div class="li"><span>Günlük bonus</span><small>her gün +2000 🪙</small></div><button style="margin-top:10px" onclick="resetAll()">${LB.rst?"Emin misin? Tekrar dokun":"Verileri sıfırla"}</button><p class="sm">Çip, profil ve istatistikler yalnızca bu tarayıcıda saklanır.</p>`}
  const title={home:"",online:"Özel odalar",bots:"Botlarla oyna",lan:"Ağda oyna",salon:ONL.salon?ONL.salon.name:"Salon",friends:"Arkadaşlar",board:"Liderlik tabloları",store:"Mağaza",msgs:"Mesajlar",notifs:"Bildirimler",ads:"Ücretsiz coin",profile:"Profil",rules:"Kurallar",settings:"Ayarlar"}[tab]||"";
- if(matchMedia(WIDE).matches){o.classList.add("home2");o.innerHTML=subWide(title,body,back,tab==="salon"||tab==="online"?"wd":"");return}
+ if(matchMedia(WIDE).matches){o.classList.add("home2");o.innerHTML=subWide(title,body,back,tab==="salon"||tab==="online"?"wd":["bots","store","profile"].includes(tab)?"wm":"");return}
  o.innerHTML=`<div class="box lb hsb"><div class="hh"><span class="av" onclick="go('profile')" style="${PR.photo?`background:url(${PR.photo}) center/cover;font-size:0`:""}">${esc(PR.av)}</span><div class="hn"><b>${esc(PR.name)}</b><small>Seviye ${L.l}</small><div class="xp"><i style="width:${L.p}%"></i></div></div><span class="ch">🪙 ${PR.chips}</span></div>${tab!=="home"?`<button class="bk" onclick="go('${back}')">← Geri</button><h3>${title}</h3>`:""}${body}</div>`}
 {const d=new Date().toDateString();if(PR.day!==d){PR.day=d;PR.chips+=2000;savePR();addNt("Günlük bonus: +2000 🪙");setTimeout(()=>toast("Günlük bonus: +2000 🪙"),400)}}
 if(!PR.ms.length)addMs("Okey Masası","Kanlı Okey'e hoş geldin! Günlük bonus ve reklam ödülleriyle çip kazanabilirsin.");
 if(!PR.own.th[th])setTh(0);
 onlBoot();
+
+
+// ===== KAYDIRMASIZ EKRANLAR: hiçbir sayfa/pencere kaydırılmaz; sığmayan içerik ‹ 1/3 › sayfalarına bölünür =====
+var PGI={},HPG={};
+function pgKey(C){if(C.matches('.h2 .card .lb,.box.lb'))return 'lb:'+(typeof LB!=='undefined'?LB.tab:'');const h=C.querySelector('h2,h3'),w=C.closest('[id]');return 'ov:'+(w?w.id:'')+':'+(h?h.textContent.slice(0,40):'')}
+function pgOH(e){const m=getComputedStyle(e);return e.offsetHeight+parseFloat(m.marginTop||0)+parseFloat(m.marginBottom||0)}
+const PG_ATOM='.tgrid,.prow,.avs,.sg,.g2,.g3,.rw,.hpg,.pgn,table:not(:has(tr:nth-child(4)))';
+function pgSplit(C){if(C.querySelector(':scope>.pgs'))return;if(C.scrollHeight<=C.clientHeight+2)return;
+ const cs=getComputedStyle(C),padV=parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom),kids=[...C.children];let a=0,b=kids.length;
+ while(a<b&&(kids[a].matches('h2,h3,.dots,.hchips')||(a&&kids[a-1].matches('.hchips')&&kids[a].matches('p.sm'))))a++;
+ while(b>a+1&&kids[b-1].matches('.nav,.ft,.fb,.nt,button,.dtb'))b--;
+ const top=kids.slice(0,a),items=kids.slice(a,b),bot=kids.slice(b);if(!items.length)return;
+ const key=pgKey(C),wrap=document.createElement('div');wrap.className='pgs';C.insertBefore(wrap,bot[0]||null);
+ const nav=document.createElement('div');nav.className='pgn';nav.innerHTML='<button type="button" data-d="-1">‹</button><span>1 / 1</span><button type="button" data-d="1">›</button>';C.insertBefore(nav,bot[0]||null);
+ let H=C.clientHeight-padV-10;for(const e of top.concat(bot,[nav]))H-=pgOH(e);
+ const pages=[];let pg,cl=[];const hdrs=new Map();
+ const np=chain=>{pg=document.createElement('div');pg.className='pg';wrap.appendChild(pg);pages.push(pg);cl=[];let par=pg;for(const a of chain||[]){const c=a.cloneNode(false);par.appendChild(c);cl.push(c);par=c;const hd=hdrs.get(a);if(hd){const x=hd.cloneNode(true);x.dataset.hd=1;c.appendChild(x)}}};np();
+ const fits=()=>pg.offsetHeight<=H,txt=n=>[...n.childNodes].some(x=>x.nodeType===3&&x.textContent.trim());
+ const bol=n=>!n.matches(PG_ATOM)&&!txt(n)&&(n.children.length>=2||(n.children.length===1&&bol(n.children[0])));
+ const dolu=()=>pg.querySelectorAll('*').length>cl.length+cl.filter(c=>c.querySelector(':scope>[data-hd]')).length;
+ const chain=[];
+ const put=el=>{let tg=cl.length?cl[cl.length-1]:pg;tg.appendChild(el);if(fits())return;const h=pgOH(el);tg.removeChild(el);
+  if(h<=H-8||!bol(el)){if(dolu())np(chain);(cl.length?cl[cl.length-1]:pg).appendChild(el);return}
+  const sh=el.cloneNode(false);tg.appendChild(sh);const kids=[...el.children];if(el.tagName==='TBODY'||el.tagName==='TABLE'){const f=kids[0];if(f&&f.matches('tr')&&f.querySelector('th'))hdrs.set(el,f)}
+  chain.push(el);cl.push(sh);for(const k of kids)put(k);chain.pop();cl.pop()};
+ for(const it of items)put(it);
+ const N=pages.length;if(N<2){nav.remove();while(pages[0]&&pages[0].firstChild)wrap.appendChild(pages[0].firstChild);pages[0]&&pages[0].remove();return}
+ const show=i=>{i=Math.max(0,Math.min(N-1,i));PGI[key]=i;pages.forEach((x,j)=>x.style.display=j===i?'':'none');const sp=nav.querySelector('span'),t=(i+1)+' / '+N;if(sp.textContent!==t)sp.textContent=t;nav.children[0].disabled=i===0;nav.children[2].disabled=i===N-1};
+ nav.onclick=e=>{e.stopPropagation();const d=e.target.closest('[data-d]');if(d)show((PGI[key]||0)+ +d.dataset.d)};show(PGI[key]||0)}
+function hpgRun(){document.querySelectorAll('.tgrid,.h2 .sal.prow').forEach(E=>{const key=(E.classList.contains('tgrid')?'tg':'pr')+':'+(typeof LB!=='undefined'?LB.tab:'');
+ let nv=E.nextElementSibling&&E.nextElementSibling.classList.contains('hpg')?E.nextElementSibling:null;
+ if(E.dataset.pr0===undefined)E.dataset.pr0=getComputedStyle(E).paddingRight;const pr0=parseFloat(E.dataset.pr0)||0;if(E.style.paddingRight)E.style.paddingRight='';
+ const max=E.scrollWidth-E.clientWidth;
+ if(max<=2||!E.children.length){if(nv)nv.remove();if(E.scrollLeft)E.scrollLeft=0;if(E.style.clipPath)E.style.clipPath='';return}
+ const gs=getComputedStyle(E),gap=parseFloat(gs.columnGap)||parseFloat(gs.gap)||0,cw=E.children[0].offsetWidth+gap,per=Math.max(1,Math.floor((E.clientWidth+gap)/cw)),step=per*cw,N=1+Math.ceil(max/step-0.01);
+ const i=Math.max(0,Math.min(N-1,HPG[key]||0));HPG[key]=i;const x=i*step;
+ if(x>max)E.style.paddingRight=(pr0+x-max+1)+'px';if(Math.abs(E.scrollLeft-x)>1)E.scrollLeft=x;
+ {const pl=parseFloat(gs.paddingLeft)||0,cut=Math.max(0,E.clientWidth-pl-(per*cw-gap)-1),v='inset(0 '+Math.round(cut)+'px 0 0)';if(E.style.clipPath!==v)E.style.clipPath=v}
+ if(!nv){nv=document.createElement('div');nv.className='hpg';nv.innerHTML='<button type="button" data-d="-1">‹</button><span></span><button type="button" data-d="1">›</button>';E.after(nv);nv.onclick=e=>{e.stopPropagation();const d=e.target.closest('[data-d]');if(d){HPG[key]=(HPG[key]||0)+ +d.dataset.d;hpgRun()}}}
+ const t=(i+1)+' / '+N,sp=nv.querySelector('span');if(sp.textContent!==t)sp.textContent=t;nv.children[0].disabled=i===0;nv.children[2].disabled=i===N-1})}
+var pgT=0;function pgRun(){pgT=0;document.querySelectorAll('.h2 .card .lb,.box.lb,.ovl .box,#mroom .mset .bx').forEach(C=>{try{pgSplit(C)}catch(e){}});try{hpgRun()}catch(e){}}
+if(typeof MutationObserver==='function'&&typeof document!=='undefined'&&document.body&&typeof requestAnimationFrame==='function'){new MutationObserver(()=>{if(!pgT)pgT=requestAnimationFrame(pgRun)}).observe(document.body,{childList:true,subtree:true});addEventListener('resize',()=>{document.querySelectorAll('.pgs').forEach(w=>{const C=w.parentNode;if(C&&C.matches('.h2 .card .lb')&&typeof lobby==='function')lobby()})})}
 
 // ===== MASA SEÇENEKLERİ ve YENİ KURALLAR =====
 // START_OPT: yeni oyun başlarken masa seçenekleri (r1: ilk turda açılamaz, assist: yardımlı masa)
@@ -1616,7 +1699,7 @@ function dzLayout(){const c=$("c0"),bd=document.querySelector(".board");let z=$(
  let L=r.left-4,T=s1&&s1.bottom<r.top?s1.bottom+6:r.top-50,B=rr&&rr.top>r.bottom?rr.top-4:r.bottom+20,Rt=Math.min(innerWidth-2,r.right+70);
  if(ml&&ml.right<r.left)L=Math.max(L,ml.right+3);
  z.style.left=L+"px";z.style.top=T+"px";z.style.width=Math.max(0,Rt-L)+"px";z.style.height=Math.max(0,B-T)+"px"}
-(function(){const _r=render;render=function(){const r=_r.apply(this,arguments);try{dzLayout()}catch(e){}try{bzUI()}catch(e){}try{tbLayout()}catch(e){}try{mkPos()}catch(e){}try{drawFx()}catch(e){}return r}})();
+(function(){const _r=render;render=function(){const r=_r.apply(this,arguments);try{dzLayout()}catch(e){}try{bzUI()}catch(e){}try{qbFit()}catch(e){}try{tbLayout()}catch(e){}try{mkPos()}catch(e){}try{drawFx()}catch(e){}return r}})();
 // ===== Desteden taş çekme animasyonu: sen çekince taş desteden ıstakadaki yerine, başkası çekince kapalı taş o oyuncuya uçar =====
 let DRW=null;
 function drawFx(){if(!G||!G.p||!G.deck){DRW=null;return}const me=G.p[0],key=G.hand+"|"+(G.bz||0)+"|"+G.start,n=G.deck.length;
@@ -1637,6 +1720,8 @@ function drawFx(){if(!G||!G.p||!G.deck){DRW=null;return}const me=G.p[0],key=G.ha
     setTimeout(()=>{t.remove();if(k===0&&yeni){st.hide.delete(yeni.id);drawMask()}},400)}else if(k===0)st.hide.delete(yeni.id)}}
  drawMask()}
 function drawMask(){if(!DRW||!G||!G.p)return;const me=G.p[0];document.querySelectorAll("#rack .slot").forEach(s=>{const t=s.querySelector(".t"),x=me.slots[+s.dataset.i];if(t&&x&&!(typeof DEAL!=="undefined"&&DEAL))t.style.visibility=DRW.hide.has(x.id)?"hidden":""})}
+// ===== Per alanı kaydırılmaz: perler sığmazsa taşlar küçülür (satır sayısı artar) =====
+function qbFit(){document.querySelectorAll(".qb").forEach(q=>{if(!q.offsetParent)return;if(q.style.getPropertyValue("--rows"))q.style.removeProperty("--rows");let r=4;while(q.scrollHeight>q.clientHeight+1&&r<16){r++;q.style.setProperty("--rows",r)}})}
 // ===== Süre çubukları: her oyuncunun önünde, masanın kendi kenarına paralel =====
 function tbLayout(){const bd=document.querySelector(".board"),qs=[...document.querySelectorAll(".qb")].filter(e=>e.offsetParent!==null);
  const vis=bd&&qs.length&&!$("hm")&&G&&G.p&&bd.offsetParent!==null;
