@@ -536,7 +536,7 @@ function bestSetWold(r){const b=bestSet(r),ws=r.filter(isOk);if(!ws.length)retur
 function srt(m){const me=G.p[0];G.nw=null;if(!G.big)G.nw=new Set(me.rack.filter(t=>!t.f&&t.c===G.ok.c&&t.n===G.ok.n&&effMark(t)!==2).map(t=>t.id));G.cap=true;try{srt0(m)}finally{G.nw=null;G.cap=false}render()}
 function srt0(m){const me=G.p[0],groups=[];let rest=me.rack.slice();const byV=(a,b)=>(val(a)-val(b))||(fc(a).c-fc(b).c),wild=rest.filter(isOk);
  if(m){const b=bestSetW(rest);b.ms.forEach(x=>x.ts.forEach(t=>{const i=wild.indexOf(t);if(i>=0)wild.splice(i,1)}));b.ms.forEach(x=>{groups.push(sortRun(x.ts,x.v.type));rest=rest.filter(t=>!x.ts.includes(t))});
-  rest=rest.filter(t=>!isOk(t)).sort((a,b)=>(fc(a).c-fc(b).c)||(val(a)-val(b)));
+  rest=rest.filter(t=>!isOk(t)).sort(byV);
   groups.push(rest.concat(wild));me.slots=layoutRest(groups)||layout(groups)||Array.from({length:30},(_,i)=>groups.flat()[i]||null);return}
  else{const key=t=>fc(t).c+"-"+fc(t).n,by={},used=new Set();rest=rest.filter(t=>!isOk(t));rest.forEach(t=>(by[key(t)]=by[key(t)]||[]).push(t));
   Object.values(by).sort((a,b)=>val(a[0])-val(b[0])).forEach(a=>{if(a.length>=2){groups.push(a.slice(0,2));a.slice(0,2).forEach(t=>used.add(t))}});
