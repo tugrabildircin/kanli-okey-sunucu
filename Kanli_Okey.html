@@ -764,8 +764,9 @@ function bestSetN0(r){const T=r.filter(t=>!isOk(t)),Wd=r.filter(isOk),n=T.length
    const go=(k,ix,gap)=>{if(gap>WN)return;if(k>e){add(ix,gap);return}go(k+1,ix,gap+1);(by[k]||[]).forEach(i=>go(k+1,ix.concat(i),gap))};go(s,[],0)}}
  const lo=Array.from({length:n},()=>[]);cs.forEach(c=>lo[c.lo].push(c));const memo=new Map();
  const f=(mask,wl)=>{if(mask===full)return{v:0,ms:[]};const key=mask*4+wl;if(memo.has(key))return memo.get(key);let i=0;while(mask>>i&1)i++;
-  let best=f(mask|1<<i,wl);best={v:best.v,ms:best.ms};
-  for(const c of lo[i]){if(c.m&mask||c.w>wl)continue;const q=f(mask|c.m,wl-c.w);if(q.v+c.v.value>best.v)best={v:q.v+c.v.value,ms:q.ms.concat([c])}}
+  let best=f(mask|1<<i,wl);best={v:best.v,k:best.k||0,ms:best.ms};
+  // eşit değerde erkek per (küt: aynı rakam) tercih edilir; dişi per (seri) masada daha çok ceza yer
+  for(const c of lo[i]){if(c.m&mask||c.w>wl)continue;const q=f(mask|c.m,wl-c.w),tv=q.v+c.v.value,tk=(q.k||0)+(c.v.type==="küt"?c.ts.length+c.w:0);if(tv>best.v||(tv===best.v&&tk>best.k))best={v:tv,k:tk,ms:q.ms.concat([c])}}
   memo.set(key,best);return best};
  const res=f(0,WN),pool=Wd.slice();
  return{v:res.v,ms:res.ms.map(c=>({ts:c.ts.concat(pool.splice(0,c.w)),v:c.v}))}}
