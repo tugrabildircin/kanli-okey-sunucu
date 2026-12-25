@@ -521,12 +521,12 @@ function tileEl(t,sm,pub){const e=document.createElement("div");const f=fc(t);
  if(t.f&&G.big){e.className="t"+(sm?" s":"")+" c1";e.innerHTML="★<i>"+(pub?"joker":"")+"</i>"}
  else if(t.f&&!pub){e.className="t"+(sm?" s":"")+" c1";e.innerHTML="✦<i></i>"}
  else{e.innerHTML=f.n+"<i>"+(pub?(isOk(t)?"okey":t.f?"sahte":"●"):"")+"</i>"}return e}
-function layout(gs){const cols=15,sl=Array(30).fill(null);let pos=0;for(const g of gs){if(!g.length)continue;if(pos%cols+g.length>cols&&g.length<=cols)pos+=cols-pos%cols;if(pos+g.length>30)return null;g.forEach((t,i)=>sl[pos+i]=t);pos+=g.length+1}return sl}
+function layout(gs){const cols=15,sl=Array(30).fill(null);let pos=0;for(const g of gs){if(!g.length)continue;if(pos%cols+g.length>cols&&g.length<=cols)pos+=cols-pos%cols;if(pos+g.length>30)return null;g.forEach((t,i)=>sl[pos+i]=t);pos+=g.length+1;if(pos%cols===1)pos-=1}return sl}
 function bestSetW(r){return bestSet(r)}
 // Seri diz: perler üstten dizilir; per olmayan taşlar (son grup) alt satırda, perlerden sonra boşluksuz tek blok
 function layoutRest(gs){const rest=gs[gs.length-1],pers=gs.slice(0,-1),sl=layout(pers.length?pers:[[]]);if(!sl)return null;
  let last=-1;sl.forEach((t,i)=>{if(t)last=i});let pos=Math.max(15,last<0?15:last+2);
- if(pos+rest.length>30)pos=30-rest.length;if(pos<=last)return null;rest.forEach((t,i)=>sl[pos+i]=t);return sl}
+ if(pos+rest.length>30){if(rest.includes(null))return null;pos=30-rest.length}if(pos<=last)return null;rest.forEach((t,i)=>sl[pos+i]=t);return sl}
 function bestSetWold(r){const b=bestSet(r),ws=r.filter(isOk);if(!ws.length)return b;const ms=b.ms.map(x=>({ts:x.ts.slice(),v:x.v}));
  while(ws.length){const used=new Set(ms.flatMap(x=>x.ts)),loose=r.filter(t=>!isOk(t)&&!used.has(t)),wt=ws[0];let bg=0,ch=null;
   ms.forEach((x,i)=>{const ts=x.ts.concat(wt),v=evalMeld(ts);if(v&&v.value-x.v.value>bg){bg=v.value-x.v.value;ch={i,ts,v}}});
@@ -540,13 +540,16 @@ function renkZinciri(ts){const byV=(a,b)=>(val(a)-val(b))||(fc(a).c-fc(b).c),s=t
   let first=null,last=null;if(prev!==null){const k=a.findIndex(t=>fc(t).c===prev);if(k>=0)first=a.splice(k,1)[0]}
   if(a.length){const k=a.findIndex(t=>next.includes(fc(t).c));if(k>=0&&(a.length>1||!first||true))last=a.splice(k,1)[0]}
   out.push(...(first?[first]:[]),...a,...(last?[last]:[]))});return out}
+// ardışık olmayan rakamların arasına bir boşluk (null); okeyler en sonda, araya boşlukla
+function boslukla(ts,wl){const o=[];ts.forEach((t,i)=>{if(i&&val(t)-val(ts[i-1])>1)o.push(null);o.push(t)});if(wl&&wl.length){if(o.length)o.push(null);o.push(...wl)}return o}
+function kosular(ts){const g=[];ts.forEach((t,i)=>{if(!i||val(t)-val(ts[i-1])>1)g.push([]);g[g.length-1].push(t)});return g}
 function srt0(m){const me=G.p[0],groups=[];let rest=me.rack.slice();const byV=(a,b)=>(val(a)-val(b))||(fc(a).c-fc(b).c),wild=rest.filter(isOk);
  if(m){const b=bestSetW(rest);b.ms.forEach(x=>x.ts.forEach(t=>{const i=wild.indexOf(t);if(i>=0)wild.splice(i,1)}));b.ms.forEach(x=>{groups.push(sortRun(x.ts,x.v.type));rest=rest.filter(t=>!x.ts.includes(t))});
   rest=renkZinciri(rest.filter(t=>!isOk(t)));
-  groups.push(rest.concat(wild));me.slots=layoutRest(groups)||layout(groups)||Array.from({length:30},(_,i)=>groups.flat()[i]||null);return}
+  const g2=groups.concat([boslukla(rest,wild)]);groups.push(rest.concat(wild));me.slots=layoutRest(g2)||layoutRest(groups)||layout(groups)||Array.from({length:30},(_,i)=>groups.flat()[i]||null);return}
  else{const key=t=>fc(t).c+"-"+fc(t).n,by={},used=new Set();rest=rest.filter(t=>!isOk(t));rest.forEach(t=>(by[key(t)]=by[key(t)]||[]).push(t));
   Object.values(by).sort((a,b)=>val(a[0])-val(b[0])).forEach(a=>{if(a.length>=2){groups.push(a.slice(0,2));a.slice(0,2).forEach(t=>used.add(t))}});
-  {let lo=rest.filter(t=>!used.has(t)).sort((a,b)=>val(b)-val(a));const wl=wild.slice();while(wl.length&&lo.length){groups.push([lo.shift(),wl.shift()])}groups.push(renkZinciri(lo).concat(wl))}}
+  {let lo=rest.filter(t=>!used.has(t)).sort((a,b)=>val(b)-val(a));const wl=wild.slice();while(wl.length&&lo.length){groups.push([lo.shift(),wl.shift()])}const rz=renkZinciri(lo),g2=groups.concat(kosular(rz),wl.length?[wl]:[]);groups.push(rz.concat(wl));me.slots=layout(g2)||layout(groups)||Array.from({length:30},(_,i)=>groups.flat()[i]||null);return}}
  const flat=groups.flat();me.slots=layout(groups)||Array.from({length:30},(_,i)=>flat[i]||null)}
 function putBack(){if(G.over||G.turn!==0||G.phase!=="play")return;const me=G.p[0],t=G.must;pend.forEach(x=>me.rack.push(...x.tiles));pend=[];me.rack=me.rack.filter(x=>x!==t);G.p[G.takenFrom].disc.push(t);G.must=null;G.takenT=null;G.phase="draw";G.flags[3]=G.flagBak;G.log="Taşı geri koydun. Şimdi desteden çekebilirsin.";sel.clear();render()}
 function gdrag(ev,el,tap,drop,lim){ev.preventDefault();const x0=ev.clientX,y0=ev.clientY;let g=null;
