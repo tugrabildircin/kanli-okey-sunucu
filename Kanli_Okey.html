@@ -517,7 +517,7 @@ function deal(){
  G.p=[0,1,2,3].map(()=>({rack:[],open:false,disc:[],turns:0,pen:0,total:0}));
  G.start=G.hand%4;
  for(let k=0;k<4;k++)for(let i=0;i<(k===G.start?15:14);i++)G.p[k].rack.push(G.deck.pop());
- G.table=[];G.flags=[null,null,null,null];G.plog=[];G.turn=G.start;G.phase=G.start===0?"discardOnly":"bot";G.maxOpen=0;G.must=null;G.touched=new Set();G.sides=new Map();G.okPlaced=new Set();G.over=false;G.lastDisc=null;G.marks={};G.pq=[];
+ G.table=[];G.flags=[null,null,null,null];G.plog=[];G.turn=G.start;G.phase=G.start===0?"discardOnly":"bot";G.maxOpen=0;G.must=null;G.touched=new Set();G.sides=new Map();G.okPlaced=new Set();G.tn0=0;G.over=false;G.lastDisc=null;G.marks={};G.pq=[];
  G.log=big?"Büyük el: gösterge yok, sahte okeyler joker.":"Gösterge "+COL[G.ind.c]+" "+G.ind.n+" → okey "+COL[G.ok.c]+" "+G.ok.n;
  sel.clear();pend=[];render();if(G.turn!==0||(ONLG&&ONLG.srv))setTimeout(botTurn,2900)}
 function tileEl(t,sm,pub){const e=document.createElement("div");const f=fc(t);
@@ -642,7 +642,7 @@ function botRepTaken(t){if(!G||G.over||G.turn!==0||G.phase!=="play"||G.takenT!==
 function timeUp(){if(!G||G.over||G.turn!==0)return;closeRep();ezClear();LT={};
  restoreSnap();
  sel=new Set();pend=[];G.pq=[];G.must=null;const me=G.p[0];
- let drawn=null;if(G.phase==="draw"){if(!G.deck.length)return endHand(-1);const nt=G.deck.pop();me.rack.push(nt);G.fresh=nt.id;G.cm=false;G.touched=new Set();G.sides=new Map();G.okPlaced=new Set();G.phase="play";drawn=nt}
+ let drawn=null;if(G.phase==="draw"){if(!G.deck.length)return endHand(-1);const nt=G.deck.pop();me.rack.push(nt);G.fresh=nt.id;G.cm=false;G.touched=new Set();G.sides=new Map();G.okPlaced=new Set();G.tn0=G.table.length;G.phase="play";drawn=nt}
  sync();const t=drawn||autoTile();sel=new Set([t.id]);discard();
  toast("Süren doldu: yaptığın işlemler iptal edildi, sistem taş attı.");TM={g:G,key:G.over?"":tmKey(),t0:Date.now(),last:Date.now()};SNAP=null}
 function tmKey(){return G.hand+":"+G.turn+":"+G.p[G.turn].turns}
@@ -684,7 +684,7 @@ function dragStart(ev,t,i){ev.preventDefault();const x0=ev.clientX,y0=ev.clientY
  addEventListener("pointermove",mv);addEventListener("pointerup",up);addEventListener("pointercancel",up)}
 function draw(src){if(G.over||G.turn!==0||G.phase!=="draw")return;const me=G.p[0];
  if(src===1&&me.turns===0&&G.r1){G.log="İlk turunda yerden taş alamazsın.";return render()}
- if(src===1&&!G.p[3].disc.length)return;if(src===1&&G.p[3].disc.length===1&&G.r1){G.log="Bir oyuncunun attığı ilk taş yerden alınamaz.";return render()}if(src===1&&G.p[3].disc.length&&G.p[3].disc[G.p[3].disc.length-1].rep){G.log="Ceza bildirilen taş yerden alınamaz.";return render()}G.cm=false;G.touched=new Set();G.sides=new Map();G.okPlaced=new Set();
+ if(src===1&&!G.p[3].disc.length)return;if(src===1&&G.p[3].disc.length===1&&G.r1){G.log="Bir oyuncunun attığı ilk taş yerden alınamaz.";return render()}if(src===1&&G.p[3].disc.length&&G.p[3].disc[G.p[3].disc.length-1].rep){G.log="Ceza bildirilen taş yerden alınamaz.";return render()}G.cm=false;G.touched=new Set();G.sides=new Map();G.okPlaced=new Set();G.tn0=G.table.length;
  if(src===1){const t=G.p[3].disc.pop();G.flagBak=G.flags[3];G.flags[3]=null;me.rack.push(t);G.fresh=t.id;G.must=t;G.takenFrom=3;G.takenT=t;sel.clear();if(G.flagBak&&!DUMB&&!ONLG&&Math.random()<.6)setTimeout(()=>botRepTaken(t),2500+Math.random()*5000);G.log="Soldan aldın: bu taşı içeren yeni bir per/çift indirmelisin. Onu indirmeden başka per açamaz, işleyemez, atamazsın. Olmuyorsa 'Taşı geri koy'.";}
  else{if(!G.deck.length)return endHand(-1);{const nt=G.deck.pop();me.rack.push(nt);G.fresh=nt.id}G.must=null;G.log="Per yap, aç, işle ya da at."}
  G.phase="play";render()}
@@ -692,6 +692,10 @@ function mkMeld(){G.ord=true;G.cap=true;try{mkMeld0()}finally{G.ord=false;G.cap=
 function mkMeld0(){if(G.over||G.turn!==0||G.phase!=="play")return;const me=G.p[0],ts=me.slots.filter(t=>t&&sel.has(t.id)),v=evalMeld(ts);
  if(!v){G.cap=false;const u=evalMeld(ts);G.log=u&&u.type==="seri"?"Seri per en fazla 5 taş olabilir; önce iki ayrı per olarak diz.":"Bu taşlar geçerli bir per değil.";return render()}
  pend.push({tiles:sortRun(ts,v.type),value:v.value,type:v.type});me.rack=me.rack.filter(t=>!sel.has(t.id));sel.clear();render()}
+// 2 ayrı per ile bitme kuralı (masa ayarı): bu tur kendi önüne indirdiğin per sayısı (çifte gidene işlenen çiftler sayılmaz)
+function yeniPer(){if(!G||!G.table)return 0;const a=G.tn0==null?G.table.length:G.tn0;return G.table.slice(a).filter(m=>m.owner===0&&m.type!=="çift").length}
+function ikiYasak(ek,kalan){const me=G.p[0];return !!(G.iki&&me.open&&!me.pairOpen&&yeniPer()+ek>=2&&kalan<=1)}
+const IKI_MSG="Bu masada eli 2 ayrı perle bitiremezsin: bitirdiğin turda kendi önüne en fazla bir per indirebilirsin. Elinde en az 2 taş kalacak şekilde indir ya da perlerden birini sonraki tura sakla.";
 function openCheck(list){const me=G.p[0],sum=list.reduce((a,m)=>a+m.value,0),np=list.filter(m=>m.type==="çift").length;
  if(G.must&&!list.some(m=>m.tiles.includes(G.must)))return "Soldan aldığın taşı per olarak indirmiyorsan açamazsın. O taşı bir pere kat ya da 'Taşı geri koy'.";
  if(np&&np<list.length)return "Çift ile normal per aynı anda açılmaz.";
@@ -704,7 +708,7 @@ function applyOpen(list){const me=G.p[0],sum=list.reduce((a,m)=>a+m.value,0),np=
  G.cm=true;list.forEach(m=>G.table.push({...m,owner:0}));checkMust();if(!me.rack.length)endHand(0,false);else render()}
 function commit(){if(G.over||G.turn!==0||G.phase!=="play")return;
  const err=openCheck(pend);if(err){G.log=err;return render()}
- if(!G.p[0].rack.length){G.log="Son taşını perlere koyarak bitiremezsin; eli bitirmek için son taşı yere atmalısın.";return render()}const list=pend;pend=[];applyOpen(list)}
+ if(!G.p[0].rack.length){G.log="Son taşını perlere koyarak bitiremezsin; eli bitirmek için son taşı yere atmalısın.";return render()}if(ikiYasak(pend.filter(m=>m.type!=="çift").length,G.p[0].rack.length)){G.log=IKI_MSG;return render()}const list=pend;pend=[];applyOpen(list)}
 // ıstakadaki boşluksuz dizilim parçaları (raf başına)
 function segs(){const me=G.p[0],out=[];for(let r=0;r<2;r++){let seg=[];const fl=()=>{if(seg.length)out.push(seg);seg=[]};for(let i=r*15;i<r*15+15;i++){const t=me.slots[i];t?seg.push(t):fl()}fl()}return out}
 // bir parçayı en yüksek toplamlı perlere böler; must verilirse o taş mutlaka bir perde olmalı
@@ -723,7 +727,7 @@ function autoOpen0(pair){if(G.over||G.turn!==0||G.phase!=="play")return;const me
   r.forEach(x=>auto.push({tiles:sortRun(x.tiles,x.v.type),value:x.v.value,type:x.v.type}))}
  if(!auto.length&&!pend.length){G.log=pair?"Dizilimde çift yok.":"Dizilimde geçerli per yok. Önce 'Seri diz' ile diz.";return render()}
  const list=pend.concat(auto),err=openCheck(list);if(err){G.log=err;return render()}
- const used=new Set(auto.flatMap(m=>m.tiles));if(me.rack.every(t=>used.has(t))){G.log="Son taşını perlere koyarak bitiremezsin; eli bitirmek için son taşı yere atmalısın.";return render()}me.rack=me.rack.filter(t=>!used.has(t));pend=[];applyOpen(list)}
+ const used=new Set(auto.flatMap(m=>m.tiles));if(me.rack.every(t=>used.has(t))){G.log="Son taşını perlere koyarak bitiremezsin; eli bitirmek için son taşı yere atmalısın.";return render()}if(ikiYasak(list.filter(m=>m.type!=="çift").length,me.rack.filter(t=>!used.has(t)).length)){G.log=IKI_MSG;return render()}me.rack=me.rack.filter(t=>!used.has(t));pend=[];applyOpen(list)}
 function checkMust(){const me=G.p[0];if(G.must&&!me.rack.includes(G.must)){penalty(G.takenFrom,val(G.must)*10,`Attığı ${tn(G.must)} taşını ${NAMES[0]} soldan alıp perde kullandı (10×${val(G.must)})`);G.must=null}}
 const tn=t=>isOk(t)?(G.big?"joker":"okey"):COL[fc(t).c]+" "+fc(t).n+(t.f?" (sahte okey)":"");
 function markPen(t,by,k,x){t.pen={by,k,x}}
@@ -736,15 +740,19 @@ function islem(i,side){if(G.over||G.turn!==0||G.phase!=="play"||sel.size!==1)ret
  const ml=G.table[i],t=me.rack.find(x=>sel.has(x.id));if(t===G.must){G.log=me.openT<me.turns?"Soldan aldığın taş başkasının perine işlenemez; kendi yeni perinde kullan ya da eşiyle (aynı taş veya okey) çift yapıp çifte gidene işle.":"Açtığın turda soldan aldığın taşı kendi perlerinde kullanmalısın; başkasına işleyemezsin.";return render()}
   if(G.must&&me.rack.includes(G.must)){G.log="Önce soldan aldığın taşı bir perde indirmelisin (ya da 'Taşı geri koy'); sonra işleyebilirsin.";return render()}
  {const st0=G.sides&&G.sides.get(ml);if(st0&&st0.kok){G.log="Bu tur okey işlediğin küt perine başka taş işleyemez, okeyini de alamazsın.";return render()}}
- if(!isOk(t)){const et0=evalMeld(ml.tiles),kut3=et0&&et0.type==="küt"&&ml.tiles.length<4;for(let w=0;w<ml.tiles.length;w++){if(kut3)break;if(!isOk(ml.tiles[w]))continue;const nt=ml.tiles.slice();nt[w]=t;const e=evalMeld(nt);if(e&&e.value===ml.value){const jk=ml.tiles[w];if(G.okPlaced&&G.okPlaced.has(jk)){G.log="Bu tur işlediğin okeyi geri alamazsın.";return render()}jk.pen=null;ml.tiles=sortRun(nt,e.type);ml.value=e.value;me.rack=me.rack.filter(x=>x!==t);me.rack.push(jk);sel.clear();G.cm=true;G.log="Okeyi yerinden alıp ıstakana koydun; artık onu kullanabilirsin.";return render()}}}
+ const TEK=!!G.tek,stT=G.sides&&G.sides.get(ml),dokun=!!stT&&!!(stT.L||stT.R||stT.sw||(stT.e&&(stT.e.L||stT.e.R)));
+ if(!isOk(t)){const et0=evalMeld(ml.tiles),kut3=et0&&et0.type==="küt"&&ml.tiles.length<4;for(let w=0;w<ml.tiles.length;w++){if(kut3)break;if(!isOk(ml.tiles[w]))continue;const nt=ml.tiles.slice();nt[w]=t;const e=evalMeld(nt);if(e&&e.value===ml.value){const jk=ml.tiles[w];if(G.okPlaced&&G.okPlaced.has(jk)){G.log="Bu tur işlediğin okeyi geri alamazsın.";return render()}if(TEK&&dokun){G.log="Tek taş işlemi: bu tur bu pere taş işlediğin için okeyini alamazsın; bir turda bir pere aynı anda iki taş işlenmez.";return render()}jk.pen=null;if(TEK){if(!G.sides)G.sides=new Map();const sw=G.sides.get(ml)||{};sw.sw=true;G.sides.set(ml,sw)}ml.tiles=sortRun(nt,e.type);ml.value=e.value;me.rack=me.rack.filter(x=>x!==t);me.rack.push(jk);sel.clear();G.cm=true;G.log="Okeyi yerinden alıp ıstakana koydun; artık onu kullanabilirsin.";return render()}}}
  if(ml.type==="çift"){G.log="Çift perlere taş işlenemez; okey ancak çiftin taşıyla birebir aynı taşla (renk ve sayı) alınabilir.";return render()}
- if(me.rack.length<=1){G.log="Son taşını perlere koyarak bitiremezsin; eli bitirmek için son taşı yere atmalısın.";return render()}{const why=chk(ml,t);if(why){G.log=why;return render()}}
+ if(me.rack.length<=1){G.log="Son taşını perlere koyarak bitiremezsin; eli bitirmek için son taşı yere atmalısın.";return render()}
+ if(ikiYasak(0,me.rack.length-1)){G.log=IKI_MSG;return render()}
+ if(TEK&&stT&&stT.sw){G.log="Tek taş işlemi: bu tur okeyini aldığın pere başka taş işleyemezsin.";return render()}{const why=chk(ml,t);if(why){G.log=why;return render()}}
  const fs=side&&isOk(t)&&ml.type==="seri"?side:null;const v=addMeld(ml,t,fs?side:0);if(!v){G.fs=null;G.log=fs!==null?"Okey o tarafa işlenemez (per orada bitiyor).":"Bu taş o pere işlemez.";return render()}
- const sdn=addSide(ml,v);const d=v.value-ml.value;G.fs=v.s!==undefined?v.s:null;ml.tiles=sortRun(ml.tiles.concat(t),v.type);G.fs=null;ml.value=v.value;G.touched.add(ml);{if(!G.sides)G.sides=new Map();const st=G.sides.get(ml)||{};G.sides.set(ml,st);if(isOk(t)){(G.okPlaced=G.okPlaced||new Set()).add(t);if(v.type==="küt")st.kok=true;st.e=st.e||{};st.e[sdn]=true}else{st[sdn]=true;if(st.e)st.e[sdn]=false}}G.cm=true;
+ const sdn=addSide(ml,v);if(TEK&&stT&&(stT[sdn]||(stT.e&&stT.e[sdn]))){G.fs=null;G.log=ml.type==="seri"?"Tek taş işlemi: bir turda perin bir tarafına okey dahil yalnızca bir taş işleyebilirsin.":"Tek taş işlemi: bir turda bu pere yalnızca bir taş işleyebilirsin.";return render()}const d=v.value-ml.value;G.fs=v.s!==undefined?v.s:null;ml.tiles=sortRun(ml.tiles.concat(t),v.type);G.fs=null;ml.value=v.value;G.touched.add(ml);{if(!G.sides)G.sides=new Map();const st=G.sides.get(ml)||{};G.sides.set(ml,st);if(isOk(t)){(G.okPlaced=G.okPlaced||new Set()).add(t);if(v.type==="küt")st.kok=true;st.e=st.e||{};st.e[sdn]=true}else{st[sdn]=true;if(st.e)st.e[sdn]=false}}G.cm=true;
  me.rack=me.rack.filter(x=>x!==t);sel.clear();if(!same(ml.owner,0)){if(d>0)markPen(t,0,ml.owner,d*10);penalty(ml.owner,d*10,`Perine ${NAMES[0]} ${tn(t)} işledi (+${d} puan × 10)`)}checkMust();if(!me.rack.length)endHand(0,false);else render()}
 function discard(){if(G.over||G.turn!==0)return;if(G.phase==="draw"){G.log="Önce desteden ya da soldan taş çekmelisin.";return render()}if(!(G.phase==="play"||G.phase==="discardOnly"))return;const me=G.p[0];if(pend.length){G.log="Hazır perleri önce koy ya da geri al.";return render()}
  if(G.must&&me.rack.includes(G.must)){G.log="Soldan aldığın taşı kullanmadan atamazsın.";return render()}
  if(me.open&&me.openT===me.turns&&me.rack.length===1){G.log="Açtığın turda eli bitiremezsin: son taşı atmak yerine Açmayı geri al ile perlerini geri çek ya da taşı sakla.";toast("Açtığın turda el bitirilemez");return render()}
+ if(me.rack.length===1&&ikiYasak(0,1)){G.log=IKI_MSG;toast("Bu masada 2 ayrı perle bitilmez");return render()}
  const t=me.rack.find(x=>sel.has(x.id));me.rack=me.rack.filter(x=>x!==t);me.disc.push(t);flushPen();G.takenT=null;sel.clear();me.turns++;G.touched=new Set();G.sides=new Map();G.okPlaced=new Set();setFlag(0,t);autoPen(0);G.bn="";
  if(!me.rack.length)return endHand(0,isOk(t));
  if(!G.deck.length)return endHand(-1);
@@ -784,11 +792,11 @@ function botTurn(){if(G.over)return;if(onlBot())return;const k=G.turn,p=G.p[k];
    if(ok&&Math.random()<.85){G.p[pr].disc.pop();G.flags[pr]=null;p.rack.push(top);tk={t:top,pr}}}
   if(!tk){if(!G.deck.length)return endHand(-1);p.rack.push(G.deck.pop())}}
  if(DUMB&&!tk){const ok0=p.rack.find(isOk);if(ok0){p.rack=p.rack.filter(x=>x!==ok0);p.disc.push(ok0);p.turns++;setFlag(k,ok0);autoPen(k);if(!G.deck.length)return endHand(-1);G.turn=(k+1)%4;if(G.turn===0&&!(ONLG&&ONLG.srv)){G.phase="draw";G.log="Sıra sende."+(G.bn||"")}else setTimeout(botTurn,800);return render()}}
- const b=bestSet(p.rack);
- if(b.ms.length&&b.ms.reduce((a,m)=>a+m.ts.length,0)<p.rack.length-(p.open?0:1)&&!p.pairOpen&&(p.open||((p.turns>0||!G.r1)&&b.v>=51&&b.v>G.maxOpen))){if(!p.open){p.open=true;p.openT=p.turns;G.maxOpen=b.v;p.openVal=b.v}
-  b.ms.forEach(m=>{G.table.push({tiles:sortRun(m.ts,m.v.type),value:m.v.value,type:m.v.type,owner:k});p.rack=p.rack.filter(t=>!m.ts.includes(t))})}
+ const b=bestSet(p.rack);let bIki=false;
+ if(b.ms.length&&b.ms.reduce((a,m)=>a+m.ts.length,0)<p.rack.length-(p.open?0:1)&&!p.pairOpen&&(p.open||((p.turns>0||!G.r1)&&b.v>=51&&b.v>G.maxOpen))){let bms=b.ms;if(p.open&&G.iki&&bms.length>=2){if(p.rack.length-bms.reduce((a,m)=>a+m.ts.length,0)<2)bms=[bms.slice().sort((x,y)=>y.v.value-x.v.value)[0]];if(bms.length>=2)bIki=true}if(!p.open){p.open=true;p.openT=p.turns;G.maxOpen=b.v;p.openVal=b.v}
+  bms.forEach(m=>{G.table.push({tiles:sortRun(m.ts,m.v.type),value:m.v.value,type:m.v.type,owner:k});p.rack=p.rack.filter(t=>!m.ts.includes(t))})}
  if((!p.open&&(p.turns>0||!G.r1))||p.pairOpen){const pr=botPairs(p.rack);if(pr.ms.length*2<p.rack.length-(p.open?0:1)&&(p.pairOpen||(pr.v>=51&&pr.v>G.maxOpen))){if(!p.open){p.open=true;p.openT=p.turns;p.pairOpen=true;G.maxOpen=pr.v;p.openVal=pr.v}pr.ms.forEach(m=>{G.table.push({tiles:m.ts,value:m.v,type:"çift",owner:k});p.rack=p.rack.filter(t=>!m.ts.includes(t))})}}
- if(p.open&&!p.pairOpen){const used=new Set();for(const t of p.rack.slice()){if(p.rack.length<=(p.openT===p.turns?2:1))break;if(tk&&t===tk.t)continue;for(const ml of G.table){if(used.has(ml)||ml.type==="çift")continue;const v=addMeld(ml,t);if(v){{const dd=v.value-ml.value;if(!same(ml.owner,k)){if(dd>0)markPen(t,k,ml.owner,dd*10);penalty(ml.owner,dd*10,`Perine ${NAMES[k]} ${tn(t)} işledi (+${dd} puan × 10)`)}}G.fs=v.s!==undefined?v.s:null;ml.tiles=sortRun(ml.tiles.concat(t),v.type);G.fs=null;ml.value=v.value;used.add(ml);p.rack=p.rack.filter(x=>x!==t);break}}}}
+ if(p.open&&!p.pairOpen){const used=new Set();for(const t of p.rack.slice()){if(p.rack.length<=(p.openT===p.turns||bIki?2:1))break;if(tk&&t===tk.t)continue;for(const ml of G.table){if(used.has(ml)||ml.type==="çift")continue;const v=addMeld(ml,t);if(v){{const dd=v.value-ml.value;if(!same(ml.owner,k)){if(dd>0)markPen(t,k,ml.owner,dd*10);penalty(ml.owner,dd*10,`Perine ${NAMES[k]} ${tn(t)} işledi (+${dd} puan × 10)`)}}G.fs=v.s!==undefined?v.s:null;ml.tiles=sortRun(ml.tiles.concat(t),v.type);G.fs=null;ml.value=v.value;used.add(ml);p.rack=p.rack.filter(x=>x!==t);break}}}}
  if(tk&&!p.rack.includes(tk.t))penalty(tk.pr,val(tk.t)*10,`Attığı ${tn(tk.t)} taşını ${NAMES[k]} soldan alıp perde kullandı (10×${val(tk.t)})`);
  if(!p.rack.length)return endHand(k,false);
  let w=p.rack.map(t=>{const f=fc(t);let s=-G.p.flatMap(q=>q.disc).concat(G.table.flatMap(m=>m.tiles)).filter(o=>!isOk(o)&&fc(o).c===f.c&&fc(o).n===f.n).length;p.rack.forEach(o=>{if(o===t)return;const g=fc(o);if(isOk(o))s+=2;else if(g.n===f.n&&g.c!==f.c)s+=2;else if(g.c===f.c&&Math.abs(g.n-f.n)<=2&&g.n!==f.n)s+=2});return{t,s:isOk(t)?99:s+(flagMelds(t).length?50:0)}}).sort((a,b)=>a.s-b.s)[0].t;
@@ -882,7 +890,7 @@ function showEnd(){closeOv();closeRep();
  if(!fin){let n=10;const cd=o.querySelector(".cd"),bar=o.querySelector(".cdbar i"),tick=()=>{cd.textContent=`Yeni el ${n} sn içinde başlıyor…`};tick();
   setTimeout(()=>{bar.style.transition="width 10s linear";bar.style.width="0"},60);
   cdT=setInterval(()=>{n--;if(n<=0)nextHand();else tick()},1000)}}
-function start(m,bet){const md=m||(G&&G.mode)||"solo";closeOv();closeRep();if(!ONLG)NAMES[2]=md==="team"?"Ayşe 🤝":"Ayşe";G={hand:0,score:[0,0,0,0],hist:[],mode:md,bet:bet!==undefined?bet:(G&&G.bet)||0,r1:START_OPT.r1!==false,assist:!!START_OPT.assist,hands:[1,5,9].includes(+START_OPT.hands)?+START_OPT.hands:9};deal()}
+function start(m,bet){const md=m||(G&&G.mode)||"solo";closeOv();closeRep();if(!ONLG)NAMES[2]=md==="team"?"Ayşe 🤝":"Ayşe";G={hand:0,score:[0,0,0,0],hist:[],mode:md,bet:bet!==undefined?bet:(G&&G.bet)||0,r1:START_OPT.r1!==false,assist:!!START_OPT.assist,iki:!!START_OPT.iki,tek:!!START_OPT.tek,hands:[1,5,9].includes(+START_OPT.hands)?+START_OPT.hands:9};deal()}
 const RULES_HTML="<b>Var:</b> 106 taş, 15-14-14-14 dağıtım, 1 büyük + 3 normal el (3 büyük elde biter), büyük elde gösterge yok ve sahte okeyler joker, açma eşiği en az 51 olmak ve öncekinin üstüne çıkmak, ilk turda açmama ve yerden almama, soldan alınan taşı bir perde indirme zorunluluğu (indirmeden başka per açılamaz, işlenemez, atılamaz; olmuyorsa 'Taşı geri koy'; kullanılırsa atan 10×değer yer; açmamış ya da o turda açan oyuncu bu taşı kendi perlerinde kullanmak zorundadır; önceki turlarda açmış oyuncu ise onu kendi yeni perinde kullanabilir ya da eşiyle (aynı taş veya okey) çift yapıp yalnızca çifte gidene işleyebilir, düz perlere işleyemez), 'Seri aç'/'Çift aç' ile dizilimdeki perleri tek seferde indirme, işlenen ceza taşlarının masada kırmızı çerçeveyle gösterilmesi, el sonunda 'Ceza detayı' ile cezaların dökümü, işleme (10×değer ceza, aynı pere turda tek işleme), el sonu cezaları (açmayan 500/1000, açan kalan×5/×10), biteni −100/−200, kafa vurma ve okeyle bitme ×2. <b>Yeni eklenenler:</b> taş sürükleyerek dizme (30 gözlü ıstaka, boşluk bırakabilirsin), sürükleyip atma/işleme, çift gitme (2 taş seçip 'Per / çift yap'; çift açan sadece çift koyar, çiftle bitince ×2, çift açanın attığı taş da alınabilir, çifte gidene diğer açmış oyuncular çift işleyebilir, çifte gidenin elinde kalan taşlar ×2 sayılır), botlar yerden taş alıyor, 500'lük cezalar: işler taşı atmak, okey atmak (alınamaz), açmışken elde okey kalması. İşler/okey atışını fark edersen 'Ceza yaz' ile herhangi bir oyuncunun son attığı taşı ihbar edebilirsin; okey ise 'okey attı'yı, işler taşıysa hangi pere işlediğini seçmelisin — doğrulanırsa 500 ceza yazılır, doğrulanmazsa yazılmaz. Botlar solundaki oyuncuyu %60 yakalar. El bitince sonuç ekranı çıkar ve 10 sn sonra yeni el kendiliğinden başlar. <b>v2:</b> ana sayfa ve eşli mod (Sen+Ayşe karşı Hasan+Mehmet; eşinin perine işlemek cezasız, eşin eli bitirirse el sonu cezan yok, takım cezası toplanır), ses (🔊), taş animasyonları, 3 masa rengi (🎨), botlar çift açıyor, işlenebilir taşı atmıyor, görülen taşları sayıyor; istatistikler tarayıcıda saklanır. <b>El bozdurma:</b> dağıtımda ıstakanda 9'dan büyük taş (10-13) ve okey yoksa, taş çekene ya da soldan alana kadar (eli başlatan ilk taşını atana kadar) eli bozdurabilirsin; el aynı başlayanla yeniden dağıtılır. <b>Henüz yok:</b> 8-9-10-11 orta hesabı, büyük el dağıtıcı rotasyonu, çevrim içi çok oyunculu.";
 let AC=null,mute=false,th=0;try{mute=localStorage.getItem("ok_mute")==="1";th=+localStorage.getItem("ok_th")||0}catch(e){}
 function snd(fs,d,ty){if(mute)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume().catch(()=>{});fs.forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+i*d;o.type=ty||"triangle";o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.3)})}catch(e){}}
@@ -946,7 +954,7 @@ function addNt(x){PR.nt.unshift({t:Date.now(),x,r:0});PR.nt=PR.nt.slice(0,30);sa
 function addMs(f,x){PR.ms.unshift({t:Date.now(),f,x,r:0});PR.ms=PR.ms.slice(0,30);savePR()}
 function lvl(){const s=stats(),xp=s.g*10+s.w*20;return{l:1+(xp/100|0),p:xp%100}}
 function settle(){if(!G.bet)return;const T=G.mode==="team",m=T?G.score[0]+G.score[2]:G.score[0],o=T?G.score[1]+G.score[3]:Math.min(...G.score),d=m<=o?G.bet*(T?2:3):-G.bet;PR.chips=Math.max(0,PR.chips+d);savePR();G.chipD=d;addNt((d>0?"Oyunu kazandın: +":"Oyunu kaybettin: ")+d+" 🪙");addMs("Masa Yöneticisi","Oyun bitti. Toplam cezan "+m+(T?" (takım)":"")+", bahis sonucu "+(d>0?"+":"")+d+" 🪙.")}
-function playRoom(bet){if(PR.chips<bet*5){toast("Bu masa için yeterli çipin yok");return}const o=$("hm");if(o)o.remove();START_OPT={r1:LB.r1!==false,assist:!!LB.assist,hands:LB.hands||9};start(LB.mode,bet)}
+function playRoom(bet){if(PR.chips<bet*5){toast("Bu masa için yeterli çipin yok");return}const o=$("hm");if(o)o.remove();START_OPT={r1:LB.r1!==false,assist:!!LB.assist,hands:LB.hands||9,iki:!!LB.iki,tek:!!LB.tek};start(LB.mode,bet)}
 function finishAnim(w,okeyFin,mult){const g=G;closeRep();let t1,t2="";
  if(w<0){t1="Deste bitti";t2="Kimse eli bitiremedi"}
  else{const how=[];if(okeyFin)how.push("okey atarak");if(G.p[w].pairOpen)how.push("çift giderek");if(G.p.every((p,i)=>same(i,w)||!p.open))how.push("kafa vurarak (kimse açmadı)");
@@ -976,7 +984,7 @@ function showProf(k){if($("prof"))return;const me=k===0,b=bp(k)||{lv:1,chips:0,g
  if(q(".fr"))q(".fr").onclick=()=>{toast("Arkadaş isteği gönderildi (çevrimiçi oyunda çalışacak)")};if(q(".ms"))q(".ms").onclick=()=>{toast("Mesajlaşma çevrimiçi oyunda açılacak")}}
 function showInfo(){if($("inf"))return;const st=stats(),o=document.createElement("div");o.id="inf";o.className="ovl";
  o.innerHTML=`<div class="box"><h2>Oyun bilgileri</h2><div class="sg"><div><b>${st.g}</b>oyun</div><div><b>${st.w}</b>galibiyet</div><div><b>${st.b===null?"–":st.b}</b>en iyi ceza</div><div><b>${st.g?Math.round(st.t/st.g):"–"}</b>ort. ceza</div></div></div>`;document.body.appendChild(o);o.onclick=e=>{if(e.target===o)o.remove()}}
-const RULES_NEW="<b>Bu oyunda uygulanan kurallar</b><br>• Hiçbir oyuncunun attığı ilk taş yerden alınamaz ve ilk turunda yerden taş alamazsın. Masada 'ilk turda açılabilir' seçiliyse bu iki kural da uygulanmaz.<br>• Çift açmak için en az çift sayısı şartı yoktur; toplam en az 51 olmalı.<br>• Göstergeyle aynı taş elindeyse, aynı renkten herhangi bir taşla çift olarak indirilebilir; bu çiftte iki taş da göstergenin değeri kadar sayılır.<br>• Per açtığın turda eli bitiremezsin; en erken sonraki turunda bitirebilirsin.<br>• Açmak için perlerin toplamı en az 51 olmalı; önceki açan varsa onun toplamını aşmalısın.<br>• Seri yere en fazla 5 taşla iner; daha uzun seri iki per olarak indirilir.<br>• Bir taşın yanına yalnızca iki okey konarak per açılamaz; perde en az iki gerçek taş olmalı ki erkek mi dişi mi olduğu belli olsun (ör. kırmızı 9 + sarı 9 + okey erkek per, 9 + okey + okey + 12 dişi per).<br>• Yere inen bir pere bir turda her yana en fazla bir taş işlenir; araya okey koyarak daha fazla taş işlenebilir.<br>• İşlediğin okeyi aynı turda geri alamazsın.<br>• Küt perdeki okey ancak per 4 taşlıyken ve doğru renkle alınır; küte okey işlediysen o tur o pere başka taş işleyemez, okeyi de alamazsın.<br>• Çift perlere taş işlenmez; okey ancak çiftin aynı taşıyla alınır.<br>• Eli son taşını yere atarak bitirirsin; son taşı pere koyarak bitiremezsin.<br>• Eşli modda eşinin perine işlemek cezasızdır.<br>• Taşa basılı tutarak Düz / Ters / Okey / Ceza işareti verebilirsin; 'Seri diz' işaretlemediğin okeyi normal taş sayar. Taşa çift tıklarsan taş yere atılır.<br><br><b>Önceki sürüm notları</b><br>";
+const RULES_NEW="<b>Bu oyunda uygulanan kurallar</b><br>• Hiçbir oyuncunun attığı ilk taş yerden alınamaz ve ilk turunda yerden taş alamazsın. Masada 'ilk turda açılabilir' seçiliyse bu iki kural da uygulanmaz.<br>• Çift açmak için en az çift sayısı şartı yoktur; toplam en az 51 olmalı.<br>• Göstergeyle aynı taş elindeyse, aynı renkten herhangi bir taşla çift olarak indirilebilir; bu çiftte iki taş da göstergenin değeri kadar sayılır.<br>• Per açtığın turda eli bitiremezsin; en erken sonraki turunda bitirebilirsin.<br>• Açmak için perlerin toplamı en az 51 olmalı; önceki açan varsa onun toplamını aşmalısın.<br>• Seri yere en fazla 5 taşla iner; daha uzun seri iki per olarak indirilir.<br>• Bir taşın yanına yalnızca iki okey konarak per açılamaz; perde en az iki gerçek taş olmalı ki erkek mi dişi mi olduğu belli olsun (ör. kırmızı 9 + sarı 9 + okey erkek per, 9 + okey + okey + 12 dişi per).<br>• Yere inen bir pere bir turda her yana en fazla bir taş işlenir; araya okey koyarak daha fazla taş işlenebilir.<br>• Masa ayarı '2 ayrı perle bitilmez' açıksa: eli bitirdiğin turda kendi önüne 2 ayrı per indiremezsin. Çifte giden oyuncular için geçerli değildir; çifte gidene işlenen çiftler sayılmaz.<br>• Masa ayarı 'Tek taş işlemi' açıksa: okey işlesen de perin bir tarafına bir turda yalnızca bir taş işlenir; okeyli bir perin okeyini almak için aynı turda o pere iki taş işlenemez.<br>• İşlediğin okeyi aynı turda geri alamazsın.<br>• Küt perdeki okey ancak per 4 taşlıyken ve doğru renkle alınır; küte okey işlediysen o tur o pere başka taş işleyemez, okeyi de alamazsın.<br>• Çift perlere taş işlenmez; okey ancak çiftin aynı taşıyla alınır.<br>• Eli son taşını yere atarak bitirirsin; son taşı pere koyarak bitiremezsin.<br>• Eşli modda eşinin perine işlemek cezasızdır.<br>• Taşa basılı tutarak Düz / Ters / Okey / Ceza işareti verebilirsin; 'Seri diz' işaretlemediğin okeyi normal taş sayar. Taşa çift tıklarsan taş yere atılır.<br><br><b>Önceki sürüm notları</b><br>";
 
 // ---- öğrenme oyunu ----
 const TT=(c,n)=>`<div class="t c${c}">${n}<i>●</i></div>`,TO=()=>`<div class="t c1">★<i>okey</i></div>`,TR=a=>`<div class="tr">${a.join("")}</div>`;
@@ -1066,7 +1074,7 @@ function onlHandle(m){
 setInterval(()=>{try{if(ONL.ws&&ONL.ws.readyState===1)ONL.ws.send('{"t":"ping"}')}catch(e){}},240000);
 // ---- salon / masa işlemleri ----
 function onlEnter(id){ONL.msg="";onlSend({t:"enter",salon:id})}
-function onlCreateTable(){const s=ONL.salon;if(!s)return;LB.tcOpen=false;LB.tid=null;const bet=s.bets.includes(LB.tbet)?LB.tbet:s.bets[0];onlSend({t:"tcreate",mode:LB.tmode==="team"?"team":"solo",bet,r1:LB.r1!==false,assist:!!LB.assist,hands:LB.hands||9,voice:LB.voice!==false,openMic:LB.voice!==false&&!!LB.openMic})}
+function onlCreateTable(){const s=ONL.salon;if(!s)return;LB.tcOpen=false;LB.tid=null;const bet=s.bets.includes(LB.tbet)?LB.tbet:s.bets[0];onlSend({t:"tcreate",mode:LB.tmode==="team"?"team":"solo",bet,r1:LB.r1!==false,assist:!!LB.assist,hands:LB.hands||9,iki:!!LB.iki,tek:!!LB.tek,voice:LB.voice!==false,openMic:LB.voice!==false&&!!LB.openMic})}
 // salondaki masa kartında boş koltuğa dokununca doğrudan oturulur, masa odası açılır
 function salSit(tid,i){const S=ONL.salon,t=S&&S.tables.find(x=>x.id===tid);if(!t||t.started||t.seats[i])return;if(t.bet&&PR.chips<t.bet)return toast("Bu masanın bahsi için yeterli çipin yok.");LB.tid=tid;onlSit(tid,i)}
 function onlSit(tid,i){if(LB.left===tid)LB.left=null;onlSend({t:"sit",table:tid,seat:i})}
@@ -1093,21 +1101,21 @@ function onlRoom(){if(LB.tab!=="salon"||!$("hm"))return mrClose();const T=mrTabl
   :`<button onclick="onlReady(true)">Hazır<small>Bu ayarlarla oynamaya hazırım</small></button>`;
  let set="";
  let R=$("mroom");if(!R){R=document.createElement("div");R.id="mroom";document.body.appendChild(R)}
- if(!own)MSET=null;else if(LB.openSet){LB.openSet=false;MSET={mode:T.mode,bet:T.bet,r1:T.r1!==false,assist:!!T.assist,hands:T.hands||9,voice:T.voice!==false,openMic:!!T.openMic}}
+ if(!own)MSET=null;else if(LB.openSet){LB.openSet=false;MSET={mode:T.mode,bet:T.bet,r1:T.r1!==false,assist:!!T.assist,hands:T.hands||9,iki:!!T.iki,tek:!!T.tek,voice:T.voice!==false,openMic:!!T.openMic}}
  R.innerHTML=`<div class="mtop"><button onclick="mrLeave()">‹ ${ms>=0?"Masadan ayrıl":"Geri"}</button><span class="mtt">${esc(ONL.salon.name||"")} · Masa ${esc(T.id)}</span>${own?`<button class="ayr" onclick="mrSetOpen()">⚙ Masa ayarları</button>`:'<span style="width:120px"></span>'}</div>
- <div class="tbl"><div class="felt"><b class="ti">${team?"Eşli oyun (1+3 / 2+4)":"Tekli oyun"}</b><div class="ru">${T.bet?"Bahis "+fmtC(T.bet)+" 🪙":"Bahissiz"} · ${T.hands||9} el · ${T.assist?"yardımlı":"yardımsız"} · ${T.r1===false?"ilk turda açılabilir":"ilk tur açılmaz"} · ${T.voice?"🎙 sesli sohbet"+(T.openMic?" (açık mikrofon izinli)":""):"sesli sohbet kapalı"}</div>${stt}</div>${T.seats.map(seat).join("")}</div><div class="mact">${ms>=0&&T.voice?`<div class="vcg">${vcHtml(T)}</div>`:""}${act}</div>${own&&MSET?mrSetHtml():""}`;
+ <div class="tbl"><div class="felt"><b class="ti">${team?"Eşli oyun (1+3 / 2+4)":"Tekli oyun"}</b><div class="ru">${T.bet?"Bahis "+fmtC(T.bet)+" 🪙":"Bahissiz"} · ${T.hands||9} el · ${T.assist?"yardımlı":"yardımsız"} · ${T.r1===false?"ilk turda açılabilir":"ilk tur açılmaz"}${T.iki?" · 2 ayrı perle bitilmez":""}${T.tek?" · tek taş işlemi":""} · ${T.voice?"🎙 sesli sohbet"+(T.openMic?" (açık mikrofon izinli)":""):"sesli sohbet kapalı"}</div>${stt}</div>${T.seats.map(seat).join("")}</div><div class="mact">${ms>=0&&T.voice?`<div class="vcg">${vcHtml(T)}</div>`:""}${act}</div>${own&&MSET?mrSetHtml():""}`;
  clearInterval(MRI);MRI=MRDL?setInterval(()=>{const e=$("mrcd");if(!e||!MRDL){clearInterval(MRI);return}const k=Math.max(0,Math.ceil((MRDL-Date.now())/1000));e.textContent=k?`Herkes hazır · oyun ${k} sn içinde başlıyor`:"Oyun başlıyor…"},250):null}
 function onlReady(on){onlSend({t:"trdy",on:!!on})}
 let MSET=null;
 function mrT(){const S=ONL.salon;return S&&S.tables.find(t=>t.id===LB.tid)}
-function mrSetOpen(){const T=mrT();if(!T)return;MSET={mode:T.mode,bet:T.bet,r1:T.r1!==false,assist:!!T.assist,hands:T.hands||9,voice:T.voice!==false,openMic:!!T.openMic};onlRoom()}
+function mrSetOpen(){const T=mrT();if(!T)return;MSET={mode:T.mode,bet:T.bet,r1:T.r1!==false,assist:!!T.assist,hands:T.hands||9,iki:!!T.iki,tek:!!T.tek,voice:T.voice!==false,openMic:!!T.openMic};onlRoom()}
 function mrSet(k,v){if(!MSET)return;MSET[k]=v;if(k==="voice"&&!v)MSET.openMic=false;onlRoom()}
-function mrSetSave(){if(!MSET)return;LB.tmode=MSET.mode;LB.tbet=MSET.bet;LB.r1=MSET.r1;LB.assist=MSET.assist;LB.hands=MSET.hands;LB.voice=MSET.voice;LB.openMic=MSET.openMic;onlSend(Object.assign({t:"tset"},MSET));MSET=null;onlRoom()}
+function mrSetSave(){if(!MSET)return;LB.tmode=MSET.mode;LB.tbet=MSET.bet;LB.r1=MSET.r1;LB.assist=MSET.assist;LB.hands=MSET.hands;LB.iki=MSET.iki;LB.tek=MSET.tek;LB.voice=MSET.voice;LB.openMic=MSET.openMic;onlSend(Object.assign({t:"tset"},MSET));MSET=null;onlRoom()}
 function mrSetHtml(){const M=MSET,S=ONL.salon,bt=(S&&S.bets)||[M.bet],B=(k,v,l)=>`<button class="${M[k]===v?"p":""}" onclick="mrSet('${k}',${typeof v==="string"?`'${v}'`:v})">${l}</button>`;
  return `<div class="mset" onclick="if(event.target===this){MSET=null;onlRoom()}"><div class="bx"><h3>⚙ Masa ayarları</h3>
  <p>Oyun türü</p><div class="rw">${B("mode","solo","Tekli")}${B("mode","team","Eşli")}</div>
  <p>Kaç el oynanacak</p><div class="rw">${[1,5,9].map(n=>B("hands",n,n+" el")).join("")}</div>
- <p>Masa kuralları</p><div class="rw">${B("r1",true,"İlk tur açılmaz")}${B("r1",false,"İlk turda açılabilir")}</div><div class="rw" style="margin-top:6px">${B("assist",false,"Yardımsız")}${B("assist",true,"Yardımlı")}</div>
+ <p>Masa kuralları</p><div class="rw">${B("r1",true,"İlk tur açılmaz")}${B("r1",false,"İlk turda açılabilir")}</div><div class="rw" style="margin-top:6px">${B("assist",false,"Yardımsız")}${B("assist",true,"Yardımlı")}</div><div class="rw" style="margin-top:6px">${B("iki",false,"2 ayrı perle bitilir")}${B("iki",true,"2 ayrı perle bitilmez")}</div><div class="rw" style="margin-top:6px">${B("tek",false,"Okeyle çok taş işlenir")}${B("tek",true,"Tek taş işlemi")}</div>
  <p>Sesli sohbet</p><div class="rw">${B("voice",true,"🎙 Açık")}${B("voice",false,"Kapalı")}</div>
  <p>Açık mikrofon ${M.voice?"":"(sesli sohbet kapalıyken kullanılamaz)"}</p><div class="rw" style="${M.voice?"":"opacity:.45;pointer-events:none"}">${B("openMic",false,"Kapalı · sadece bas-konuş")}${B("openMic",true,"İzinli")}</div>
  ${bt.length>1?`<p>Bahis</p><div class="rw">${bt.map(b=>B("bet",b,b?fmtC(b)+" 🪙":"Bahissiz")).join("")}</div>`:`<p>Bu salonda bahis: ${fmtC(bt[0])} 🪙</p>`}
@@ -1212,7 +1220,7 @@ onlBoot();
 
 // ===== MASA SEÇENEKLERİ ve YENİ KURALLAR =====
 // START_OPT: yeni oyun başlarken masa seçenekleri (r1: ilk turda açılamaz, assist: yardımlı masa)
-var START_OPT={r1:true,assist:false,hands:9};
+var START_OPT={r1:true,assist:false,hands:9,iki:false,tek:false};
 function LH(){return ((G&&G.hands)||9)-1}
 // Istakadaki taşın işareti: oyuncunun koyduğu işaret; yoksa yardımlı masada okey/ceza otomatik
 function effMark(t){const m=G.marks&&G.marks[t.id];if(m!==undefined)return m;if(G.assist){if(isOk(t))return 2;if(G.table.length&&flagMelds(t).length)return 3}return 0}
@@ -1252,6 +1260,7 @@ function islemPair(k){if(G.over||G.turn!==0||G.phase!=="play")return;const me=G.
  if(G.must&&me.rack.includes(G.must)){const ilk=!(me.openT<me.turns);if(ilk){G.log="Açtığın turda soldan aldığın taşı kendi perlerinde kullanmalısın; başkasına işleyemezsin.";return render()}if(!ts.includes(G.must)){G.log="Önce soldan aldığın taşı kullanmalısın: kendi yeni perinde indir ya da eşiyle (aynı taş veya okey) çift yapıp çifte gidene işle. Olmuyorsa 'Taşı geri koy'.";return render()}}
  if(!(k>=1&&k<=3)||!G.p[k].pairOpen){G.log="Sadece çifte giden oyuncuya çift işlenebilir.";return render()}
  if(me.rack.length<3){G.log="Son taşlarını işleyerek bitiremezsin; eli bitirmek için son taşı yere atmalısın.";return render()}
+ if(ikiYasak(0,me.rack.length-2)){G.log=IKI_MSG;return render()}
  const v=evalMeld(ts);if(!v||v.type!=="çift"){G.log="Seçtiğin iki taş çift değil.";return render()}
  const ml={tiles:sortRun(ts,"çift"),value:v.value,type:"çift",owner:k};G.table.push(ml);G.touched.add(ml);G.cm=true;
  me.rack=me.rack.filter(x=>!ts.includes(x));sel.clear();
@@ -1321,7 +1330,7 @@ function onlTok(){let t="";try{t=localStorage.getItem("ok_tok")||""}catch(e){}if
 function onlLast(c){try{if(c)localStorage.setItem("ok_room",JSON.stringify({c,t:Date.now()}));else{const o=JSON.parse(localStorage.getItem("ok_room")||"null");return o&&Date.now()-o.t<3*3600e3?o.c:""}}catch(e){}return ""}
 
 // ================= SUNUCU TARAFI (server.js bu kodu ekransız çalıştırır) =================
-function onlSrvStart(seats,mode,bet,opt){START_OPT=Object.assign({r1:true,assist:false,hands:9},opt||{});ONLG={host:true,srv:true,me:0,seats,mode,bet,seq:0,wait:null,wseq:0,end:null,tiles:null,th:-1};onlSeats();start(mode,bet)}
+function onlSrvStart(seats,mode,bet,opt){START_OPT=Object.assign({r1:true,assist:false,hands:9,iki:false,tek:false},opt||{});ONLG={host:true,srv:true,me:0,seats,mode,bet,seq:0,wait:null,wseq:0,end:null,tiles:null,th:-1};onlSeats();start(mode,bet)}
 let onlQT=null;
 function onlQ(){if(onlQT||!ONLG||!ONLG.host)return;onlQT=setTimeout(()=>{onlQT=null;onlPush()},200)}
 function onlPush(){if(!ONLG||!ONLG.host||!G||!G.p)return;ONLG.seq++;ONLG.seats.forEach((p,s)=>{if(!p.bot&&p.id&&ONLG.wait!==s)onlSendSt(s,false)})}
@@ -1390,7 +1399,7 @@ function onlDo(a){const me=G.p[0];
   case "cm":commit();break;
   case "ao":{if(G.over||G.turn!==0||G.phase!=="play"||!Array.isArray(a.m)||!a.m.length)return false;const auto=[],used=new Set();G.ord=true;G.cap=true;
    try{for(const ids of a.m){const ts=onlIds(ids);if(!ts||ts.some(t=>used.has(t)))return false;ts.forEach(t=>used.add(t));const v=evalMeld(ts);if(!v)return false;auto.push({tiles:sortRun(ts,v.type),value:v.value,type:v.type})}
-    const list=pend.concat(auto);if(openCheck(list))return false;if(me.rack.every(t=>used.has(t)))return false;me.rack=me.rack.filter(t=>!used.has(t));pend=[];applyOpen(list)}
+    const list=pend.concat(auto);if(openCheck(list))return false;if(me.rack.every(t=>used.has(t)))return false;if(ikiYasak(list.filter(m=>m.type!=="çift").length,me.rack.filter(t=>!used.has(t)).length))return false;me.rack=me.rack.filter(t=>!used.has(t));pend=[];applyOpen(list)}
    finally{G.ord=false;G.cap=false}break}
   case "is":{if(!me.rack.some(t=>t.id===a.t)||!G.table[+a.i])return false;sel=new Set([a.t]);islem(+a.i,a.sd===1||a.sd===-1?a.sd:0);sel=new Set();break}
   case "ip":{const ts=onlIds(a.ids);if(!ts||ts.length!==2)return false;sel=new Set(a.ids);islemPair(+a.k);sel=new Set();break}
@@ -1465,7 +1474,7 @@ function onlLeaveAsk(){const o=document.createElement("div");o.id="lv";o.classNa
  o.innerHTML=`<div class="box"><h2>Online masadan ayrılıyorsun</h2><p>Ayrılırsan yerine bot oynar ve bu oyuna geri dönemezsin. Masadaki diğer oyuncular oynamaya devam eder.</p><button onclick="onlQuit()">Ayrıl</button><button class="p" onclick="leaveCancel()">Masada kal</button></div>`;
  document.body.appendChild(o);o.onclick=e=>{if(e.target===o)leaveCancel()}}
 // ---- masa seçenekleri (botlarla, online ve yerel masa kurarken) ----
-function optRow(){const r1=LB.r1!==false,as=!!LB.assist,hn=LB.hands||9;return `<p class="sm">Kaç el oynanacak</p><div class="g3">${[1,5,9].map(n=>`<button class="${hn===n?"p":""}" onclick="LB.hands=${n};lobby()">${n} el</button>`).join("")}</div><p class="sm">Masa kuralları</p><div class="g2"><button class="${r1?"p":""}" onclick="LB.r1=${!r1};lobby()">İlk tur açılmaz: ${r1?"Açık":"Kapalı"}</button><button class="${as?"p":""}" onclick="LB.assist=${!as};lobby()">${as?"Yardımlı":"Yardımsız"}</button></div><p class="sm">${as?"Yardımlı: ıstakada ceza taşları ve okey işaretli gelir; yere atılan işler taş ya da okey kendiliğinden cezalanır.":"Yardımsız: ceza taşlarını sen fark edersin, 'Ceza yaz' ile ihbar edersin."}${r1?" İlk turda kimse per açamaz.":" İlk turda da per açılabilir."}</p>`}
+function optRow(){const r1=LB.r1!==false,as=!!LB.assist,hn=LB.hands||9,ik=!!LB.iki,tk=!!LB.tek;return `<p class="sm">Kaç el oynanacak</p><div class="g3">${[1,5,9].map(n=>`<button class="${hn===n?"p":""}" onclick="LB.hands=${n};lobby()">${n} el</button>`).join("")}</div><p class="sm">Masa kuralları</p><div class="g2"><button class="${r1?"p":""}" onclick="LB.r1=${!r1};lobby()">İlk tur açılmaz: ${r1?"Açık":"Kapalı"}</button><button class="${as?"p":""}" onclick="LB.assist=${!as};lobby()">${as?"Yardımlı":"Yardımsız"}</button></div><div class="g2" style="margin-top:6px"><button class="${ik?"p":""}" onclick="LB.iki=${!ik};lobby()">2 ayrı perle bitilmez: ${ik?"Açık":"Kapalı"}</button><button class="${tk?"p":""}" onclick="LB.tek=${!tk};lobby()">Tek taş işlemi: ${tk?"Açık":"Kapalı"}</button></div><p class="sm">${as?"Yardımlı: ıstakada ceza taşları ve okey işaretli gelir; yere atılan işler taş ya da okey kendiliğinden cezalanır.":"Yardımsız: ceza taşlarını sen fark edersin, 'Ceza yaz' ile ihbar edersin."}${r1?" İlk turda kimse per açamaz.":" İlk turda da per açılabilir."}${ik?" Bitirdiğin turda kendi önüne 2 ayrı per indiremezsin (çifte giden için geçerli değil).":""}${tk?" Okey işlesen de perin bir tarafına bir turda tek taş işlenir; okeyli perin okeyini almak için aynı turda iki taş işlenmez.":""}</p>`}
 // ---- online ekranları ----
 const fmtC=n=>Number(n||0).toLocaleString("tr-TR");
 function onlStatus(){if(ONL.kind==="online"&&ONL.st==="ok"&&ONL.hi){const n=ONL.lobby?ONL.lobby.salons.filter(s=>!s.local).reduce((a,s)=>a+(s.players||0),0):0;return "● Sunucuya bağlı"+(n?" · "+n+" oyuncu masalarda":"")}
@@ -1515,7 +1524,7 @@ function onlSalonView(){const S=ONL.salon;if(!S)return '<p class="sm">Salon yük
   const st=(x,i)=>!x&&!t.started?`<div class="st s${i} e on" title="${i+1}. koltuğa otur" onclick="event.stopPropagation();salSit('${t.id}',${i})">＋</div>`:`<div class="st s${i} ${x?"":"b"}" title="${x?esc(x.name):""}">${x?esc(x.av||"🙂")+`<em>${esc(x.id===me?"Sen":x.name)}</em>`:"🤖"}</div>`;
   const ck=t.started?`toast('Bu masada oyun sürüyor.')`:`LB.tid='${t.id}';lobby()`;
   h+=`<div class="tc${mine?" on":""}${t.started?" run":""}" onclick="${ck}"><div class="hd"><span>Masa ${esc(t.id)}</span>${stt}</div><div class="mt"><div class="fl">${t.started?"▶":t.seats.some(x=>!x)?"Otur":"Dolu"}</div>${t.seats.map(st).join("")}</div>
-  <div class="ru">${t.mode==="team"?"Eşli":"Tekli"} · ${t.bet?fmtC(t.bet)+" 🪙":"bahissiz"} · ${t.hands||9} el · ${t.assist?"yardımlı":"yardımsız"}${t.r1===false?" · ilk turda açılır":""}${t.voice?" · 🎙":""}${own?"<br>👑 "+esc(own.name):""}</div></div>`});
+  <div class="ru">${t.mode==="team"?"Eşli":"Tekli"} · ${t.bet?fmtC(t.bet)+" 🪙":"bahissiz"} · ${t.hands||9} el · ${t.assist?"yardımlı":"yardımsız"}${t.r1===false?" · ilk turda açılır":""}${t.iki?" · 2 perle bitilmez":""}${t.tek?" · tek taş":""}${t.voice?" · 🎙":""}${own?"<br>👑 "+esc(own.name):""}</div></div>`});
  h+=`</div>`;
  return h}
 // ---- açmayı geri al: açtığın turda taş atmadan önce yere indirdiğin perleri ıstakana geri çekebilirsin ----
