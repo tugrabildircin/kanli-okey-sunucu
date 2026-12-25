@@ -478,6 +478,11 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #sc .box h2{margin:2px 0 4px}#sc .box p.sm{margin:0 0 6px}#sc table td,#sc table th{padding:2px 8px!important;line-height:1.25}
 #dt .box{max-width:700px!important}#dt .hchips button{padding:4px 9px!important;margin:2px!important}
 
+
+/* deste: beyaz taş görünümü */
+.deck{background:linear-gradient(165deg,#fffef6 0,#f4ebd1 55%,#e3d7b4 100%)!important;border:1px solid #cdbf98!important;color:#2b2b2b!important;box-shadow:0 2px 0 #b7a97f,0 4px 7px #0006!important}
+.deck i{color:#6b5d36!important;opacity:1!important}
+.deck.glow{box-shadow:0 0 0 3px #f0b429,0 0 14px #f0b429,0 2px 0 #b7a97f!important}
 /* ===== YENİ MASA: perler herkesin önünde (4 satır × 13 sütun), taşlar sahibine dönük ===== */
 body.yt #msg{display:none!important}
 body.yt #mel .ops{display:none!important}
@@ -574,19 +579,19 @@ function evalMeld(ts){
  return best}
 function sortRun(ts,type){if(type!=="seri")return ts;const v=evalMeld(ts);if(!v||v.s===undefined)return ts;const nw=ts.filter(t=>!isOk(t)),w=ts.filter(isOk),out=[];for(let k=v.s;k<v.s+ts.length;k++){const n=k>13?1:k,t=nw.find(x=>fc(x).n===n&&!out.includes(x));out.push(t||w.pop())}return out}
 function deal(){
- const big=G.hand%4===0;G.big=big;G.deck=mk();G.ok=null;G.ind=null;
- if(!big){let i=G.deck.findIndex(t=>!t.f);G.ind=G.deck.splice(i,1)[0];G.ok={c:G.ind.c,n:G.ind.n%13+1}}
+ let big=G.hand%4===0;G.deck=mk();G.ok=null;G.ind=null;G.indJ=false;
+ if(!big){const it=G.deck.splice(Math.floor(Math.random()*G.deck.length),1)[0];if(it.f){big=true;G.indJ=true}else{G.ind=it;G.ok={c:it.c,n:it.n%13+1}}}
+ G.big=big;
  G.p=[0,1,2,3].map(()=>({rack:[],open:false,disc:[],turns:0,pen:0,total:0}));
  G.start=G.hand%4;
  for(let k=0;k<4;k++)for(let i=0;i<(k===G.start?15:14);i++)G.p[k].rack.push(G.deck.pop());
  G.table=[];G.flags=[null,null,null,null];G.plog=[];G.turn=G.start;G.phase=G.start===0?"discardOnly":"bot";G.maxOpen=0;G.must=null;G.touched=new Set();G.sides=new Map();G.okPlaced=new Set();G.tn0=0;G.over=false;G.lastDisc=null;G.marks={};G.pq=[];
- G.log=big?"Büyük el: gösterge yok, sahte okeyler joker.":"Gösterge "+COL[G.ind.c]+" "+G.ind.n+" → okey "+COL[G.ok.c]+" "+G.ok.n;
+ G.log=G.indJ?"Gösterge joker çıktı: bu el büyük el olarak oynanır, oyunda tek joker var.":big?"Büyük el: gösterge yok, sahte okeyler joker.":"Gösterge "+COL[G.ind.c]+" "+G.ind.n+" → okey "+COL[G.ok.c]+" "+G.ok.n;
  sel.clear();pend=[];render();if(G.turn!==0||(ONLG&&ONLG.srv))setTimeout(botTurn,2900)}
 function tileEl(t,sm,pub){const e=document.createElement("div");const f=fc(t);
  e.className="t"+(sm?" s":"")+" c"+(f.c??1);
- if(t.f&&G.big){e.className="t"+(sm?" s":"")+" c1";e.innerHTML="★<i>"+(pub?"joker":"")+"</i>"}
- else if(t.f&&!pub){e.className="t"+(sm?" s":"")+" c1";e.innerHTML="✦<i></i>"}
- else{e.innerHTML=f.n+"<i>"+(pub?(isOk(t)?"okey":t.f?"sahte":"●"):"")+"</i>"}return e}
+ if(t.f){e.className="t"+(sm?" s":"")+" c1 jk";e.innerHTML="★<i>joker</i>"}
+ else{e.innerHTML=f.n+"<i>"+(pub&&isOk(t)?"okey":"●")+"</i>"}return e}
 function layout(gs){const cols=15,sl=Array(30).fill(null);let pos=0;for(const g of gs){if(!g.length)continue;if(pos%cols+g.length>cols&&g.length<=cols)pos+=cols-pos%cols;if(pos+g.length>30)return null;g.forEach((t,i)=>sl[pos+i]=t);pos+=g.length+1;if(pos%cols===1)pos-=1}return sl}
 function bestSetW(r){return bestSet(r)}
 // Seri diz: perler üstten dizilir; per olmayan taşlar (son grup) alt satırda, perlerden sonra boşluksuz tek blok
@@ -656,7 +661,8 @@ function render(){
   const c=document.createElement("small");c.textContent=k?p.rack.length+" taş · ceza "+G.score[k]:"ceza "+G.score[0];d.appendChild(c)});
  [1,2,3].forEach(k=>{const e=$("s"+k),p=G.p[k];e.className="seat"+(G.turn===k&&!G.over?" on":"");e.innerHTML=TB+avHtml(k,k===2?40:48)+`<div class="nm">${pdn(k)}${p.open?`<br><small>✓ ${p.pairOpen?"çift ":""}${yan(p.openVal)}</small>`:""}</div>`});
  const rsE=window._rs||(window._rs=$("rsum"));if(!window._rsO)window._rsO={p:rsE.parentNode,n:rsE.nextSibling};const md=$("mid"),yt=YT();md.innerHTML=yt?`<div class="stk"><div class="chip">${i1}</div><div class="chip">${G.bet?"Bahis "+fmtC(G.bet)+" 🪙":"Bahissiz"}</div></div>`:(wide?`<div class="chip">${i1}</div>`+(i2?`<div class="chip">${i2}</div>`:""):"")+`<div class="chip${G.big?" hot":""}">${G.big?"Büyük el":"Normal el"}</div>`;
- if(G.big)md.insertAdjacentHTML("beforeend",'<div class="t gy" style="font-size:8.5px;line-height:1.15;text-align:center;color:#7a6b3f;opacity:.85;border-style:dashed">gösterge<br>yok</div>'+(yt?"":'<div class="chip">okey: joker</div>'));
+ if(G.big&&G.indJ)md.insertAdjacentHTML("beforeend",'<div class="t c1 jk">★<i style="font-size:8px;opacity:1;color:#7a6b3f;font-weight:700">gösterge</i></div>');
+ else if(G.big)md.insertAdjacentHTML("beforeend",'<div class="t gy" style="font-size:8.5px;line-height:1.15;text-align:center;color:#7a6b3f;opacity:.85;border-style:dashed">gösterge<br>yok</div>'+(yt?"":'<div class="chip">okey: joker</div>'));
  else{const gt=tileEl(G.ind),gi=gt.querySelector("i");if(gi){gi.textContent="gösterge";gi.style.cssText="font-size:8px;opacity:1;color:#7a6b3f;font-weight:700"}md.appendChild(gt);if(!yt)md.insertAdjacentHTML("beforeend",`<div class="chip">okey: ${COL[G.ok.c]} ${G.ok.n}</div>`)}
  const dk=document.createElement("div");dk.className="deck"+(mine&&ph==="draw"?" glow":"");dk.innerHTML=`<b>${G.deck.length}</b><i>deste</i>`;dk.onpointerdown=mine&&ph==="draw"?ev=>dragDraw(ev,0):null;md.appendChild(dk);
  if(matchMedia(WIDE).matches)md.appendChild(rsE);else if(rsE.parentNode!==window._rsO.p)window._rsO.p.insertBefore(rsE,window._rsO.n);
@@ -1048,7 +1054,7 @@ function showProf(k){if($("prof"))return;const me=k===0,b=bp(k)||{lv:1,chips:0,g
  if(q(".fr"))q(".fr").onclick=()=>{toast("Arkadaş isteği gönderildi (çevrimiçi oyunda çalışacak)")};if(q(".ms"))q(".ms").onclick=()=>{toast("Mesajlaşma çevrimiçi oyunda açılacak")}}
 function showInfo(){if($("inf"))return;const st=stats(),o=document.createElement("div");o.id="inf";o.className="ovl";
  o.innerHTML=`<div class="box"><h2>Oyun bilgileri</h2><div class="sg"><div><b>${st.g}</b>oyun</div><div><b>${st.w}</b>galibiyet</div><div><b>${st.b===null?"–":st.b}</b>en iyi ceza</div><div><b>${st.g?Math.round(st.t/st.g):"–"}</b>ort. ceza</div></div></div>`;document.body.appendChild(o);o.onclick=e=>{if(e.target===o)o.remove()}}
-const RULES_NEW="<b>Bu oyunda uygulanan kurallar</b><br>• Hiçbir oyuncunun attığı ilk taş yerden alınamaz ve ilk turunda yerden taş alamazsın. Masada 'ilk turda açılabilir' seçiliyse bu iki kural da uygulanmaz.<br>• Çift açmak için en az çift sayısı şartı yoktur; toplam en az 51 olmalı.<br>• Göstergeyle aynı taş elindeyse, aynı renkten herhangi bir taşla çift olarak indirilebilir; bu çiftte iki taş da göstergenin değeri kadar sayılır.<br>• Per açtığın turda eli bitiremezsin; en erken sonraki turunda bitirebilirsin.<br>• Açmak için perlerin toplamı en az 51 olmalı; önceki açan varsa onun toplamını aşmalısın.<br>• Seri yere en fazla 5 taşla iner; daha uzun seri iki per olarak indirilir.<br>• Bir taşın yanına yalnızca iki okey konarak per açılamaz; perde en az iki gerçek taş olmalı ki erkek mi dişi mi olduğu belli olsun (ör. kırmızı 9 + sarı 9 + okey erkek per, 9 + okey + okey + 12 dişi per).<br>• Yere inen bir pere bir turda her yana en fazla bir taş işlenir; araya okey koyarak daha fazla taş işlenebilir.<br>• Masa ayarı '2 ayrı perle bitilmez' açıksa: eli bitirdiğin turda kendi önüne 2 ayrı per indiremezsin. Çifte giden oyuncular için geçerli değildir; çifte gidene işlenen çiftler sayılmaz.<br>• Masa ayarı 'Tek taş işlemi' açıksa: okey işlesen de perin bir tarafına bir turda yalnızca bir taş işlenir; okeyli bir perin okeyini almak için aynı turda o pere iki taş işlenemez.<br>• İşlediğin okeyi aynı turda geri alamazsın.<br>• Küt perdeki okey ancak per 4 taşlıyken ve doğru renkle alınır; küte okey işlediysen o tur o pere başka taş işleyemez, okeyi de alamazsın.<br>• Çift perlere taş işlenmez; okey ancak çiftin aynı taşıyla alınır.<br>• Eli son taşını yere atarak bitirirsin; son taşı pere koyarak bitiremezsin.<br>• Eşli modda eşinin perine işlemek cezasızdır.<br>• Taşa basılı tutarak Düz / Ters / Okey / Ceza işareti verebilirsin; 'Seri diz' işaretlemediğin okeyi normal taş sayar. Taşa çift tıklarsan taş yere atılır.<br><br><b>Önceki sürüm notları</b><br>";
+const RULES_NEW="<b>Bu oyunda uygulanan kurallar</b><br>• Hiçbir oyuncunun attığı ilk taş yerden alınamaz ve ilk turunda yerden taş alamazsın. Masada 'ilk turda açılabilir' seçiliyse bu iki kural da uygulanmaz.<br>• Çift açmak için en az çift sayısı şartı yoktur; toplam en az 51 olmalı.<br>• Göstergeyle aynı taş elindeyse, aynı renkten herhangi bir taşla çift olarak indirilebilir; bu çiftte iki taş da göstergenin değeri kadar sayılır.<br>• Per açtığın turda eli bitiremezsin; en erken sonraki turunda bitirebilirsin.<br>• Açmak için perlerin toplamı en az 51 olmalı; önceki açan varsa onun toplamını aşmalısın.<br>• Seri yere en fazla 5 taşla iner; daha uzun seri iki per olarak indirilir.<br>• Bir taşın yanına yalnızca iki okey konarak per açılamaz; perde en az iki gerçek taş olmalı ki erkek mi dişi mi olduğu belli olsun (ör. kırmızı 9 + sarı 9 + okey erkek per, 9 + okey + okey + 12 dişi per).<br>• Yere inen bir pere bir turda her yana en fazla bir taş işlenir; araya okey koyarak daha fazla taş işlenebilir.<br>• Masa ayarı '2 ayrı perle bitilmez' açıksa: eli bitirdiğin turda kendi önüne 2 ayrı per indiremezsin. Çifte giden oyuncular için geçerli değildir; çifte gidene işlenen çiftler sayılmaz.<br>• Masa ayarı 'Tek taş işlemi' açıksa: okey işlesen de perin bir tarafına bir turda yalnızca bir taş işlenir; okeyli bir perin okeyini almak için aynı turda o pere iki taş işlenemez.<br>• Normal ellerde gösterge desteden rastgele seçilir; gösterge joker çıkarsa o el büyük el olarak oynanır ve oyunda tek joker kalır.<br>• İşlediğin okeyi aynı turda geri alamazsın.<br>• Küt perdeki okey ancak per 4 taşlıyken ve doğru renkle alınır; küte okey işlediysen o tur o pere başka taş işleyemez, okeyi de alamazsın.<br>• Çift perlere taş işlenmez; okey ancak çiftin aynı taşıyla alınır.<br>• Eli son taşını yere atarak bitirirsin; son taşı pere koyarak bitiremezsin.<br>• Eşli modda eşinin perine işlemek cezasızdır.<br>• Taşa basılı tutarak Düz / Ters / Okey / Ceza işareti verebilirsin; 'Seri diz' işaretlemediğin okeyi normal taş sayar. Taşa çift tıklarsan taş yere atılır.<br><br><b>Önceki sürüm notları</b><br>";
 
 // ---- öğrenme oyunu ----
 const TT=(c,n)=>`<div class="t c${c}">${n}<i>●</i></div>`,TO=()=>`<div class="t c1">★<i>okey</i></div>`,TR=a=>`<div class="tr">${a.join("")}</div>`;
