@@ -770,6 +770,11 @@ function sqApply(){document.querySelectorAll(".quad .meld .t[data-tid]").forEach
 function sahne(){if(!G||!G.p||!G.table)return;const key=G.hand+"|"+(G.bz||0)+"|"+G.start;
  const cur={key,turn:G.turn,over:G.over,dn:G.deck?G.deck.length:0,tab:G.table.map(m=>m.tiles.map(t=>t.id)),own:G.table.map(m=>m.owner),dl:G.p.map(p=>p.disc.length),dt:G.p.map(p=>snFace(p.disc[p.disc.length-1])),ok:new Set(G.table.flatMap(m=>m.tiles.filter(isOk).map(t=>t.id)))};
  const prev=SN;
+ // kendi turumda yerden ıstakaya dönen taş (ör. perden alınan okey): perdeki yerinden ıstakadaki yuvasına uçar
+ if(prev&&prev.key===key&&prev.turn===0&&G.turn===0&&!G.over&&prev.pos){const nowT=new Set(cur.tab.flat()),was=new Set(prev.tab.flat());
+  G.p[0].rack.forEach(t=>{if(!was.has(t.id)||nowT.has(t.id))return;const at=prev.pos.r.get(t.id),e=document.querySelector(`#rack .t[data-tid="${t.id}"]`);if(!at||!e)return;
+   const b=e.getBoundingClientRect();if(!b.width)return;const g=e.cloneNode(true),rot=prev.pos.rot.get(t.id)||0;e.style.visibility="hidden";
+   snFly(g,at,{x:b.left+b.width/2,y:b.top+b.height/2},b.width,b.height,0,(Math.abs(rot)===90?at.h:at.w)/b.width,1,()=>{const e2=document.querySelector(`#rack .t[data-tid="${t.id}"]`);if(e2)e2.style.visibility=""});try{snd([520],.03)}catch(x){}})}
  if(prev&&prev.key===key&&!G.over&&!$("hm")&&!(typeof DEAL!=="undefined"&&DEAL)&&prev.turn!==0&&(cur.turn===prev.turn||cur.turn===(prev.turn+1)%4)){
   const k=prev.turn,pr=(k+3)%4,seat=()=>snCtr($("s"+k))||snCtr($("c"+k)),steps=[];
   // 0) desteden çekme
