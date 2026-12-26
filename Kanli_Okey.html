@@ -748,6 +748,18 @@ function mkPos(){const o=$("mkp");if(!o||!MKT)return;const el=mkEl(MKT);if(!el){
 function mkOpen(el,t){mkClose();MKT=t;if(!el.isConnected)el=mkEl(t)||el;el.classList.add("hold");const r=el.getBoundingClientRect(),o=document.createElement("div");o.id="mkp";const cur=effMark(t);
  [["Düz",0],["Ters",1],["Ceza",3]].forEach(([n,v])=>{const b=document.createElement("button");b.textContent=n;if(v===cur)b.className="on";b.onclick=()=>{G.marks[t.id]=v;mkClose();render()};o.appendChild(b)});
  document.body.appendChild(o);mkPos()}
+// Diğer oyuncular taş atınca: taş oyuncunun koltuğundan kendi atma köşesine uçar
+var DSC=null;
+function digerAtFx(){if(!G||!G.p)return;const key=G.hand+"|"+(G.bz||0)+"|"+G.start,lens=G.p.map(p=>p.disc.length),old=DSC;DSC={key,lens};
+ if(!old||old.key!==key||G.over||$("hm")||(typeof DEAL!=="undefined"&&DEAL))return;
+ for(let k=1;k<4;k++){if(lens[k]!==old.lens[k]+1)continue;const c=$("c"+k),te=c&&c.querySelector(".t"),src=$("s"+k);if(!te||!src)continue;
+  const b=te.getBoundingClientRect(),sr=src.getBoundingClientRect();if(!b.width||!sr.width)continue;
+  const m=(c.style.transform||"").match(/rotate\((-?[\d.]+)deg\)/),r=m?+m[1]:0,yan=Math.abs(r)===90,vw=yan?b.height:b.width,vh=yan?b.width:b.height;
+  const tx=b.left+b.width/2,ty=b.top+b.height/2,fx=sr.left+sr.width/2,fy=sr.top+sr.height/2;
+  let ov=$("drawfx");if(!ov){ov=document.createElement("div");ov.id="drawfx";document.body.appendChild(ov)}
+  const g=te.cloneNode(true);g.style.cssText=`position:fixed;left:${tx-vw/2}px;top:${ty-vh/2}px;width:${vw}px;height:${vh}px;margin:0;z-index:61;transform-origin:center center;pointer-events:none;box-shadow:0 6px 12px #0008;transition:transform .38s cubic-bezier(.25,.7,.3,1);transform:translate(${fx-tx}px,${fy-ty}px) rotate(${r}deg) scale(.55)`;
+  ov.appendChild(g);te.style.visibility="hidden";void g.offsetWidth;g.style.transform=`translate(0px,0px) rotate(${r}deg) scale(1)`;try{snd([300],.025)}catch(e){}
+  setTimeout(()=>{g.remove();const t2=document.querySelector("#c"+k+" .t");if(t2)t2.style.visibility="";te.style.visibility=""},400)}}
 // Çift tıklayınca atılan taş ıstakadan atma köşesine uçar
 function atFx(src){try{const r=src.getBoundingClientRect();if(!r.width)return null;const g=src.cloneNode(true);g.classList.remove("sel","hold","new");
  return ()=>{const te=document.querySelector("#c0 .t");if(!te)return;const b=te.getBoundingClientRect();let ov=$("drawfx");if(!ov){ov=document.createElement("div");ov.id="drawfx";document.body.appendChild(ov)}
@@ -1754,7 +1766,7 @@ function dzLayout(){const c=$("c0"),bd=document.querySelector(".board");let z=$(
  let L=r.left-4,T=s1&&s1.bottom<r.top?s1.bottom+6:r.top-50,B=rr&&rr.top>r.bottom?rr.top-4:r.bottom+20,Rt=Math.min(innerWidth-2,r.right+70);
  if(ml&&ml.right<r.left)L=Math.max(L,ml.right+3);
  z.style.left=L+"px";z.style.top=T+"px";z.style.width=Math.max(0,Rt-L)+"px";z.style.height=Math.max(0,B-T)+"px"}
-(function(){const _r=render;render=function(){const r=_r.apply(this,arguments);try{ytLay()}catch(e){}try{dzLayout()}catch(e){}try{bzUI()}catch(e){}try{if(!YT())qbFit()}catch(e){}try{tbLayout()}catch(e){}try{mkPos()}catch(e){}try{drawFx()}catch(e){}return r}})();
+(function(){const _r=render;render=function(){const r=_r.apply(this,arguments);try{ytLay()}catch(e){}try{digerAtFx()}catch(e){}try{dzLayout()}catch(e){}try{bzUI()}catch(e){}try{if(!YT())qbFit()}catch(e){}try{tbLayout()}catch(e){}try{mkPos()}catch(e){}try{drawFx()}catch(e){}return r}})();
 
 // ===== YENİ MASA YERLEŞİMİ =====
 // Her oyuncunun perleri kendi önünde 4 satır × 13 sütunluk alanda; taşlar sahibine dönük (Ayşe ters, yanlar yan).
