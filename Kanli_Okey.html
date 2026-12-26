@@ -841,7 +841,7 @@ function cekYer(me,nt){const sl=me.slots||(me.slots=Array(30).fill(null));for(le
  if(end>=0){const c=end+2;if(Math.floor(c/15)===Math.floor(end/15)&&free(c)&&free(c-1))j=c}
  if(j<0){let l=-1;sl.forEach((x,i)=>{if(x)l=i});for(let k=(l+1)%15===0?l+1:l+2;k<30;k++)if(free(k)){j=k;break}if(j<0)j=sl.indexOf(null,l+1);if(j<0)j=sl.indexOf(null)}
  if(j>=0)sl[j]=nt}
-function draw(src){if(G.over||G.turn!==0||G.phase!=="draw")return;const me=G.p[0];
+function draw(src){if(G.over||G.turn!==0||G.phase!=="draw")return;if(ONLG&&!ONLG.host&&!ONLG.my)return;if(src!==1&&G.deck.length&&G.deck[G.deck.length-1].x)return;const me=G.p[0];
  if(src===1&&me.turns===0&&G.r1){G.log="İlk turunda yerden taş alamazsın.";return render()}
  if(src===1&&!G.p[3].disc.length)return;if(src===1&&G.p[3].disc.length===1&&G.r1){G.log="Bir oyuncunun attığı ilk taş yerden alınamaz.";return render()}if(src===1&&G.p[3].disc.length&&G.p[3].disc[G.p[3].disc.length-1].rep){G.log="Ceza bildirilen taş yerden alınamaz.";return render()}G.cm=false;G.touched=new Set();G.sides=new Map();G.okPlaced=new Set();G.tn0=G.table.length;
  if(src===1){const t=G.p[3].disc.pop();G.flagBak=G.flags[3];G.flags[3]=null;me.rack.push(t);G.fresh=t.id;G.must=t;G.takenFrom=3;G.takenT=t;sel.clear();if(G.flagBak&&!DUMB&&!ONLG&&Math.random()<.6)setTimeout(()=>botRepTaken(t),2500+Math.random()*5000);G.log="Soldan aldın: bu taşı içeren yeni bir per/çift indirmelisin. Onu indirmeden başka per açamaz, işleyemez, atamazsın. Olmuyorsa 'Taşı geri koy'.";}
@@ -1618,7 +1618,9 @@ function onlDo(a){const me=G.p[0];
 function onlSrvGone(s,quit){const p=ONLG&&ONLG.seats[s];if(!p||p.bot)return;p.bot=true;p.away=!quit;p.bn=p.bn||["Hasan","Ayşe","Mehmet","Hasan"][s];p.name0=p.name;p.name+=" 🤖";if(quit)p.tok=null;
  onlSeats();if(ONLG.wait===s)onlAuto(s);onlQ()}
 function onlSrvBack(s,id){const p=ONLG&&ONLG.seats[s];if(!p)return;p.id=id;if(p.bot&&p.away){p.bot=false;p.away=false;p.name=p.name0||p.name}onlSeats();
- onlTo(id,{k:"go",seats:ONLG.seats,mode:ONLG.mode,bet:ONLG.bet});onlSendSt(s,false);onlQ()}
+ onlTo(id,{k:"go",seats:ONLG.seats,mode:ONLG.mode,bet:ONLG.bet});
+ // sırası bu oyuncudaysa turunu (açık deste üstüyle) yeniden ver; yoksa gizli taş çekebiliyordu
+ if(ONLG.wait===s&&!G.over){onlSendSt(s,true);clearTimeout(ONLG.wt);ONLG.wt=setTimeout(()=>{if(ONLG&&ONLG.wait===s)onlAuto(s)},60000)}else onlSendSt(s,false);onlQ()}
 function onlSrvHumans(){return ONLG?ONLG.seats.filter(p=>!p.bot||p.away).length:0}
 function onlSrvAfterEnd(){const fin=G.hand>=LH();ONLG.rdy=new Set();ONLG.rdyHand=G.hand;setTimeout(()=>{if(!ONLG||!G||!G.over)return;if(fin&&typeof __fin==="function")__fin();else nextHand()},fin?25000:15000)}
 
@@ -1630,7 +1632,7 @@ function onlSt(from,d){if(!ONLG||ONLG.host||from!==ONLG.hostId)return;
  let g;try{g=gDec(d.g)}catch(e){return}
  ONLG.seats=d.seats;onlSeats();
  const old=G,pn=old&&old.hist?old.hist.length:0,ph=old&&old.p?old.hand:-1;
- G=onlKeep(g,old);G.bet=ONLG.bet;ONLG.seq=d.seq;ONLG.my=!!d.turn;if(d.turn)ONLG.acts=[];sel=new Set();pend=[];if(rep)rep.msg="";ezClear();
+ G=onlKeep(g,old);G.bet=ONLG.bet;ONLG.seq=d.seq;ONLG.my=!!d.turn;if(!d.turn&&G.turn===0&&!G.over&&(G.phase==="draw"||G.phase==="play"||G.phase==="discardOnly")){G.turn=1;G.phase="bot"}if(d.turn)ONLG.acts=[];sel=new Set();pend=[];if(rep)rep.msg="";ezClear();
  const ho=$("hm");if(ho)ho.remove();
  if(G.hand!==ph||G.hist.length<pn){closeOv();closeDet();const f=$("fn");if(f)f.remove();ONLG.rdySent=null;if(rep)closeRep()}
  render();if(rep&&$("rp"))renderRep();
