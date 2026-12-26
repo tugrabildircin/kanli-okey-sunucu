@@ -757,13 +757,13 @@ function digerAtFx(){if(!G||!G.p)return;const key=G.hand+"|"+(G.bz||0)+"|"+G.sta
   const m=(c.style.transform||"").match(/rotate\((-?[\d.]+)deg\)/),r=m?+m[1]:0,yan=Math.abs(r)===90,vw=yan?b.height:b.width,vh=yan?b.width:b.height;
   const tx=b.left+b.width/2,ty=b.top+b.height/2,fx=sr.left+sr.width/2,fy=sr.top+sr.height/2;
   let ov=$("drawfx");if(!ov){ov=document.createElement("div");ov.id="drawfx";document.body.appendChild(ov)}
-  const g=te.cloneNode(true);g.style.cssText=`position:fixed;left:${tx-vw/2}px;top:${ty-vh/2}px;width:${vw}px;height:${vh}px;margin:0;z-index:61;transform-origin:center center;pointer-events:none;box-shadow:0 6px 12px #0008;transition:transform .38s cubic-bezier(.25,.7,.3,1);transform:translate(${fx-tx}px,${fy-ty}px) rotate(${r}deg) scale(.55)`;
+  const g=te.cloneNode(true);g.classList.remove("new","sel","hold");g.style.cssText=`position:fixed;left:${tx-vw/2}px;top:${ty-vh/2}px;width:${vw}px;height:${vh}px;margin:0;z-index:61;transform-origin:center center;pointer-events:none;box-shadow:0 6px 12px #0008;animation:none;transition:transform .45s cubic-bezier(.25,.7,.3,1);transform:translate(${fx-tx}px,${fy-ty}px) rotate(${r}deg) scale(.55)`;
   ov.appendChild(g);te.style.visibility="hidden";void g.offsetWidth;g.style.transform=`translate(0px,0px) rotate(${r}deg) scale(1)`;try{snd([300],.025)}catch(e){}
-  setTimeout(()=>{g.remove();const t2=document.querySelector("#c"+k+" .t");if(t2)t2.style.visibility="";te.style.visibility=""},400)}}
+  setTimeout(()=>{g.remove();const t2=document.querySelector("#c"+k+" .t");if(t2)t2.style.visibility="";te.style.visibility=""},470)}}
 // Çift tıklayınca atılan taş ıstakadan atma köşesine uçar
 function atFx(src){try{const r=src.getBoundingClientRect();if(!r.width)return null;const g=src.cloneNode(true);g.classList.remove("sel","hold","new");
  return ()=>{const te=document.querySelector("#c0 .t");if(!te)return;const b=te.getBoundingClientRect();let ov=$("drawfx");if(!ov){ov=document.createElement("div");ov.id="drawfx";document.body.appendChild(ov)}
-  g.style.cssText=`position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;margin:0;z-index:61;transform-origin:center center;transition:transform .34s cubic-bezier(.25,.7,.3,1);box-shadow:0 6px 12px #0008;pointer-events:none`;
+  g.style.cssText=`position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;margin:0;z-index:61;transform-origin:center center;animation:none;transition:transform .34s cubic-bezier(.25,.7,.3,1);box-shadow:0 6px 12px #0008;pointer-events:none`;
   ov.appendChild(g);te.style.visibility="hidden";void g.offsetWidth;
   const dx=b.left+b.width/2-(r.left+r.width/2),dy=b.top+b.height/2-(r.top+r.height/2);g.style.transform=`translate(${dx}px,${dy}px) scale(${b.width/r.width},${b.height/r.height})`;try{snd([300],.03)}catch(e){}
   setTimeout(()=>{g.remove();const t2=document.querySelector("#c0 .t");if(t2)t2.style.visibility="";te.style.visibility=""},360)}}catch(e){return null}}
