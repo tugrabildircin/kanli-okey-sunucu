@@ -768,10 +768,12 @@ function sqApply(){document.querySelectorAll(".quad .meld .t[data-tid]").forEach
  document.querySelectorAll(".quad .meld[data-i]").forEach(e=>{e.style.visibility=SQH.m.has(+e.dataset.i)?"hidden":""});
  for(let k=0;k<4;k++){const c=$("c"+k),t=c&&c.querySelector(".t");if(t)t.style.visibility=SQH.d.has(k)?"hidden":""}}
 function sahne(){if(!G||!G.p||!G.table)return;const key=G.hand+"|"+(G.bz||0)+"|"+G.start;
- const cur={key,turn:G.turn,over:G.over,tab:G.table.map(m=>m.tiles.map(t=>t.id)),own:G.table.map(m=>m.owner),dl:G.p.map(p=>p.disc.length),dt:G.p.map(p=>snFace(p.disc[p.disc.length-1])),ok:new Set(G.table.flatMap(m=>m.tiles.filter(isOk).map(t=>t.id)))};
+ const cur={key,turn:G.turn,over:G.over,dn:G.deck?G.deck.length:0,tab:G.table.map(m=>m.tiles.map(t=>t.id)),own:G.table.map(m=>m.owner),dl:G.p.map(p=>p.disc.length),dt:G.p.map(p=>snFace(p.disc[p.disc.length-1])),ok:new Set(G.table.flatMap(m=>m.tiles.filter(isOk).map(t=>t.id)))};
  const prev=SN;
  if(prev&&prev.key===key&&!G.over&&!$("hm")&&!(typeof DEAL!=="undefined"&&DEAL)&&prev.turn!==0&&(cur.turn===prev.turn||cur.turn===(prev.turn+1)%4)){
   const k=prev.turn,pr=(k+3)%4,seat=()=>snCtr($("s"+k))||snCtr($("c"+k)),steps=[];
+  // 0) desteden çekme
+  if(cur.dn===prev.dn-1&&!(cur.dl[pr]===prev.dl[pr]-1))steps.push(()=>{const a=snCtr(document.querySelector("#mid .deck")),s0=seat();if(!a||!s0)return;const ov=snOv(),t=document.createElement("div");t.className="dt sg";t.style.transform=`translate(${a.x}px,${a.y}px)`;ov.appendChild(t);void t.offsetWidth;t.style.transform=`translate(${s0.x}px,${s0.y}px)`;try{snd([420],.03)}catch(e){}setTimeout(()=>t.remove(),420)});
   // 1) soldan alma
   if(cur.dl[pr]===prev.dl[pr]-1&&prev.dt[pr]){const f=prev.dt[pr],at=prev.pos.r.get(f.id);if(at){const gh=snTile(f);gh.style.cssText=`position:fixed;left:${at.x-at.w/2}px;top:${at.y-at.h/2}px;width:${at.w}px;height:${at.h}px;margin:0;z-index:61;pointer-events:none`;snOv().appendChild(gh);SQH.g.push(gh);
     steps.push(()=>{const s0=seat();gh.remove();SQH.g=SQH.g.filter(x=>x!==gh);if(s0)snFly(snTile(f),at,s0,at.w,at.h,0,1,.6)})}}
@@ -1864,6 +1866,7 @@ function drawFx(){if(!G||!G.p||!G.deck){DRW=null;return}const me=G.p[0],key=G.ha
  if(old&&old.key===key&&n===old.n-1&&!G.over&&!(typeof DEAL!=="undefined"&&DEAL)&&!$("hm")&&$("rack")){
   const yeni=me.rack.find(t=>!old.ids.has(t.id));let k=yeni?0:-1;
   if(k<0){for(let j=1;j<4;j++)if(G.p[j].rack.length>old.lens[j])k=j;if(k<0&&old.turn!==0)k=old.turn}
+  if(k>0)k=-1; // diğer oyuncunun çekişi: sahne() sırayla oynatır
   if(k>=0){const ctr=e=>{if(!e)return null;const r=e.getBoundingClientRect();return r.width?{x:r.left+r.width/2,y:r.top+r.height/2}:null};
    const from=ctr(document.querySelector("#mid .deck"));let ov=$("drawfx");if(!ov){ov=document.createElement("div");ov.id="drawfx";document.body.appendChild(ov)}
    let to=null,cls="dt sg";
