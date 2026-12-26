@@ -808,7 +808,10 @@ function snTile(face,w,h,cls){const t=tileEl(face,0,1);if(isOk(face))t.classList
 function sqRun(){if(SQT)return;const nx=()=>{SQT=0;if(!SQ.length)return;const f=SQ.shift();try{f()}catch(e){}SQT=setTimeout(nx,SQ.length>6?220:500)};nx()}
 function sqApply(){document.querySelectorAll(".quad .meld .t[data-tid]").forEach(e=>{e.style.visibility=SQH.t.has(+e.dataset.tid)?"hidden":""});
  document.querySelectorAll(".quad .meld[data-i]").forEach(e=>{e.style.visibility=SQH.m.has(+e.dataset.i)?"hidden":""});
- for(let k=0;k<4;k++){const c=$("c"+k),t=c&&c.querySelector(".t");if(t)t.style.visibility=SQH.d.has(k)?"hidden":""}}
+ // atma animasyonu sırası gelene kadar yeni taş gizli; altında bir önceki atılan taş görünür (köşe boş kalmasın)
+ for(let k=0;k<4;k++){const c=$("c"+k);if(!c)continue;const t=c.querySelector(".t:not(.snu)"),u=c.querySelector(".snu");if(!t){if(u)u.remove();continue}
+  if(SQH.d.has(k)){t.style.visibility="hidden";const p=G.p[k],pv=p&&p.disc[p.disc.length-2];if(pv&&!u){const e=tileEl(pv);e.classList.add("snu");e.style.cssText=`position:absolute;left:${t.offsetLeft}px;top:${t.offsetTop}px;width:${t.offsetWidth}px;height:${t.offsetHeight}px;margin:0;pointer-events:none;animation:none`;t.after(e)}}
+  else{t.style.visibility="";if(u)u.remove()}}}
 function sahne(){if(!G||!G.p||!G.table)return;const key=G.hand+"|"+(G.bz||0)+"|"+G.start;
  const cur={key,turn:G.turn,over:G.over,dn:G.deck?G.deck.length:0,tab:G.table.map(m=>m.tiles.map(t=>t.id)),own:G.table.map(m=>m.owner),dl:G.p.map(p=>p.disc.length),dt:G.p.map(p=>snFace(p.disc[p.disc.length-1])),ok:new Set(G.table.flatMap(m=>m.tiles.filter(isOk).map(t=>t.id)))};
  const prev=SN;
