@@ -151,7 +151,7 @@ function lobbyFor(c) {
 }
 let lobT = null;
 function lobbyAll() { if (lobT) return; lobT = setTimeout(() => { lobT = null; clients.forEach(c => { if (c.hello && !c.table) send(c, lobbyFor(c)); }); }, 300); }
-function tablePub(t) { return { id: t.id, owner: t.owner, mode: t.mode, bet: t.bet, r1: t.opt ? t.opt.r1 : true, assist: !!(t.opt && t.opt.assist), hands: (t.opt && t.opt.hands) || 9, voice: !!(t.opt && t.opt.voice), openMic: !!(t.opt && t.opt.voice && t.opt.openMic), iki: !!(t.opt && t.opt.iki), tek: !!(t.opt && t.opt.tek), started: !!(t.game && !t.game.dead), autoIn: t.autoAt ? Math.max(0, t.autoAt - Date.now()) : 0, chg: t.chg || null, seats: t.seats.map((x, i) => x ? { id: x.id, name: x.name, av: x.av, away: !x.id, bot: x.bot || false, j: x.j || 0, rdy: isReady(t, x), cg: !!x.cg } : (t.game && !t.game.dead ? { bot: true, name: "Bot 🤖" } : null)) }; }
+function tablePub(t) { return { id: t.id, owner: t.owner, mode: t.mode, bet: t.bet, r1: t.opt ? t.opt.r1 : true, assist: !!(t.opt && t.opt.assist), hands: (t.opt && t.opt.hands) || 9, voice: !!(t.opt && t.opt.voice), openMic: !!(t.opt && t.opt.voice && t.opt.openMic), iki: !!(t.opt && t.opt.iki), tek: !!(t.opt && t.opt.tek), gs: !!(t.opt && t.opt.gs), started: !!(t.game && !t.game.dead), autoIn: t.autoAt ? Math.max(0, t.autoAt - Date.now()) : 0, chg: t.chg || null, seats: t.seats.map((x, i) => x ? { id: x.id, name: x.name, av: x.av, away: !x.id, bot: x.bot || false, j: x.j || 0, rdy: isReady(t, x), cg: !!x.cg } : (t.game && !t.game.dead ? { bot: true, name: "Bot 🤖" } : null)) }; }
 function salonFor(c, id) {
   const s = salonInfo(id); if (!s) return null; const l = L_(id);
   const o = { t: "salon", s: { id, name: s.name, min: s.min, max: s.max, bets: s.bets, priv: s.priv, local: !!s.local, tables: [...l.tables.values()].map(tablePub), viewers: l.viewers.size, seated: [...l.tables.values()].reduce((n, t) => n + t.seats.filter(x => x && !x.bot).length, 0) } };
@@ -168,7 +168,7 @@ function ensureOpen(id) {
   const l = L_(id), ts = [...l.tables.values()], busy = t => !!(t.game && !t.game.dead);
   const joinable = ts.filter(t => !busy(t) && t.seats.some(x => !x));
   if (!joinable.length) {
-    const t = { id: rid(4), sid: id, owner: null, ownerTok: null, mode: "solo", bet: s.bets[0], opt: { r1: true, assist: false, hands: 9, voice: true, openMic: false, iki: false, tek: false }, seats: [null, null, null, null], game: null, toks: [null, null, null, null], jn: 0, sys: true };
+    const t = { id: rid(4), sid: id, owner: null, ownerTok: null, mode: "solo", bet: s.bets[0], opt: { r1: true, assist: false, hands: 9, voice: true, openMic: false, iki: false, tek: false, gs: false }, seats: [null, null, null, null], game: null, toks: [null, null, null, null], jn: 0, sys: true };
     l.tables.set(t.id, t); return;
   }
   const empty = ts.filter(t => !busy(t) && t.seats.every(x => !x));
@@ -209,7 +209,7 @@ function createTable(c, m) {
   const bet = s.bets.includes(+m.bet) ? +m.bet : s.bets[0], mode = m.mode === "team" ? "team" : "solo";
   if (bet && c.chips < bet) return err(c, "Bu bahis için yeterli çipin yok.");
   standUp(c, true);
-  const t = { id: rid(4), sid: c.salon, owner: c.id, ownerTok: c.tok, mode, bet, opt: { r1: m.r1 !== false, assist: !!m.assist, hands: [1, 5, 9].includes(+m.hands) ? +m.hands : 9, voice: m.voice !== false, openMic: m.voice !== false && !!m.openMic, iki: !!m.iki, tek: !!m.tek }, seats: [null, null, null, null], game: null, toks: [null, null, null, null], jn: 0 };
+  const t = { id: rid(4), sid: c.salon, owner: c.id, ownerTok: c.tok, mode, bet, opt: { r1: m.r1 !== false, assist: !!m.assist, hands: [1, 5, 9].includes(+m.hands) ? +m.hands : 9, voice: m.voice !== false, openMic: m.voice !== false && !!m.openMic, iki: !!m.iki, tek: !!m.tek, gs: !!m.gs }, seats: [null, null, null, null], game: null, toks: [null, null, null, null], jn: 0 };
   L_(c.salon).tables.set(t.id, t);
   sit(c, { table: t.id, seat: 0 });
 }
@@ -260,7 +260,7 @@ function tableSet(c, m) {
   if (t.owner !== c.id) return err(c, "Masa ayarlarını sadece masa başkanı değiştirir.");
   if (t.game && !t.game.dead) return err(c, "Oyun sürerken ayarlar değiştirilemez.");
   const s = salonInfo(t.sid), mode = m.mode === "team" ? "team" : "solo", bet = s && s.bets.includes(+m.bet) ? +m.bet : t.bet;
-  const opt = { r1: m.r1 !== false, assist: !!m.assist, hands: [1, 5, 9].includes(+m.hands) ? +m.hands : 9, voice: m.voice !== false, openMic: m.voice !== false && !!m.openMic, iki: !!m.iki, tek: !!m.tek };
+  const opt = { r1: m.r1 !== false, assist: !!m.assist, hands: [1, 5, 9].includes(+m.hands) ? +m.hands : 9, voice: m.voice !== false, openMic: m.voice !== false && !!m.openMic, iki: !!m.iki, tek: !!m.tek, gs: !!m.gs };
   if (bet > t.bet) { const poor = t.seats.filter(x => x && x.id).map(x => [...clients].find(k => k.id === x.id)).filter(k => k && k.chips < bet); if (poor.length) return err(c, poor.map(k => k.name).join(", ") + " bu bahis için yeterli çipe sahip değil."); }
   const d = [];
   if (mode !== t.mode) d.push(mode === "team" ? "eşli" : "tekli");
@@ -270,6 +270,7 @@ function tableSet(c, m) {
   if (opt.r1 !== t.opt.r1) d.push(opt.r1 ? "ilk tur açılmaz" : "ilk turda açılabilir");
   if (opt.iki !== !!t.opt.iki) d.push(opt.iki ? "2 ayrı perle bitilmez" : "2 ayrı perle bitilebilir");
   if (opt.tek !== !!t.opt.tek) d.push(opt.tek ? "tek taş işlemi" : "okeyle çok taş işlenebilir");
+  if (opt.gs !== !!t.opt.gs) d.push(opt.gs ? "gösterge elimde demek zorunlu" : "gösterge her zaman kullanılır");
   if (opt.voice !== !!t.opt.voice) d.push(opt.voice ? "sesli sohbet açık" : "sesli sohbet kapalı");
   if (opt.openMic !== !!t.opt.openMic) d.push(opt.openMic ? "açık mikrofon izinli" : "açık mikrofon kapalı");
   if (!d.length) return;
