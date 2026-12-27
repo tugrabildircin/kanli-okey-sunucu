@@ -576,6 +576,23 @@ body.dzon #mid{visibility:hidden}
 @keyframes dzZar{0%{transform:rotate(0) scale(.6)}60%{transform:rotate(540deg) scale(1.15)}100%{transform:rotate(720deg) scale(1)}}
 #dagx button{padding:8px 14px;border-radius:10px;font-weight:700}
 #dagx .dzm{opacity:.9}
+
+#dagfx{position:fixed;inset:0;z-index:140;pointer-events:none}
+#dagfx .dstk{position:fixed;left:0;top:0;width:30px;height:38px;margin:-19px 0 0 -15px;transition:transform .38s cubic-bezier(.25,.7,.3,1),opacity .2s}
+#dagfx .dstk i{position:absolute;left:0;width:30px;height:32px;border-radius:4px;background:#f4efe2;border:1px solid #c9bfa6;box-shadow:0 1px 0 #a99f86}
+#dagfx .dstk i:nth-child(1){top:6px}#dagfx .dstk i:nth-child(2){top:3px}#dagfx .dstk i:nth-child(3){top:0}
+#dagfx .dstk.one i{top:3px}
+
+/* orta şerit: deste yazısı büyük, kalan sayı küçük; yan bilgi satırları deste yüksekliğinde */
+body.yt #mid .deck i{order:-1;font-size:19px!important;font-weight:800;font-style:normal;line-height:1.1;color:#2b2b2b!important}
+body.yt #mid .deck b{font-size:15px!important;font-weight:700;opacity:.75;line-height:1.1;margin-top:3px}
+body.yt #mid .stk{gap:5px!important;height:93px;justify-content:space-between}
+body.yt #mid .stk>*,body.yt #mid #rsum>.chip{height:44px!important;box-sizing:border-box;display:flex!important;align-items:center;justify-content:center;margin:0!important}
+body.yt #mid #rsum{height:93px}
+/* ıstaka sırası: [işlem butonları] [Çift diz] [ıstaka] [Seri diz] [işlem butonları] */
+.rackrow>#barL{order:1!important}.rackrow>.sd[onclick="srt(0)"]{order:2!important}.rackrow>.rackbox{order:3!important}.rackrow>.sd[onclick="srt(1)"]{order:4!important}.rackrow>#barR{order:5!important}
+.rackrow .sbar button{white-space:normal!important;overflow:hidden;padding:4px 8px!important}
+.rackrow .sd{overflow:hidden;padding:10px 4px!important}
 </style></head><body><main>
 
 <div class="stage"><div class="seat" id="s2"></div>
@@ -635,7 +652,7 @@ function zarAt(k){if(!G||G.phase!=="zar"||!G.dz||G.dz.d!==k||G.dz.n)return;G.dz.
  G.log=(dzBen(k)?"Zar: ":NAMES[k]+" zar attı: ")+G.dz.n+(dzBen(k)?". Desteleri sağdan mı soldan mı sayacaksın?":". Desteleri sayıyor…");try{snd([660,880],.05)}catch(e){}render();dzPlan()}
 function zarSec(k,side){if(!G||G.phase!=="zar"||!G.dz||G.dz.d!==k||!G.dz.n||G.dz.side)return;G.dz.side=side==="L"?"L":"R";G.dz.t=Date.now();
  G.log=(dzBen(k)?"Desteleri ":NAMES[k]+" desteleri ")+(G.dz.side==="R"?"sağdan":"soldan")+" saydı: "+G.dz.n+". desteye artan taş kondu, sonraki desteler dağıtılıyor.";
- clearTimeout(DZT);render();if(!(typeof ONLG!=="undefined"&&ONLG&&!ONLG.host))DZT=setTimeout(dealFinish,2600)}
+ clearTimeout(DZT);render();if(!(typeof ONLG!=="undefined"&&ONLG&&!ONLG.host))DZT=setTimeout(dealFinish,G.dz.n*90+300+8*230+700)}
 function dzOrder(n,side){// pozisyon p (1..15, seçilen yandan) → dizi indeksi (0 = en sol)
  return p=>side==="L"?p-1:15-p}
 function dealFinish(){clearTimeout(DZT);if(!G||G.phase!=="zar"||!G.dz||!G.dz.n||!G.dz.side)return;const d=G.dz.d,n=G.dz.n,ix=dzOrder(n,G.dz.side);
@@ -647,7 +664,8 @@ function dealFinish(){clearTimeout(DZT);if(!G||G.phase!=="zar"||!G.dz||!G.dz.n||
  const ord=[kal];for(let q=n+10;q<=15;q++)ord.push(at(q));for(let q=1;q<=n;q++)ord.push(at(q));
  const dr=[];ord.forEach(x=>{for(let i=x.length-1;i>=0;i--)dr.push(x[i])});G.deck=dr.reverse();
  for(let k=0;k<4;k++)G.p[k].rack=P[k];
- G.big=!!G.bigH;if(!G.big){const it=G.deck.splice(Math.floor(Math.random()*G.deck.length),1)[0];if(it.f){G.big=true;G.indJ=true;G.ok={c:-1,n:-1}}else{G.ind=it;G.ok={c:it.c,n:it.n%13+1}}}
+ // gösterge: başlayana 15. taş verildikten sonra destedeki sıradaki taş
+ G.big=!!G.bigH;if(!G.big){const it=G.deck.pop();if(it.f){G.big=true;G.indJ=true;G.ok={c:-1,n:-1}}else{G.ind=it;G.ok={c:it.c,n:it.n%13+1}}}
  G.dzS={n,side:G.dz.side,d};G.dz=null;G.phase=G.start===0?"discardOnly":"bot";
  G.log=G.indJ?"Gösterge joker çıktı: bu el büyük el olarak oynanır, oyunda tek joker var.":G.big?"Büyük el: gösterge yok, sahte okeyler joker.":"Gösterge "+COL[G.ind.c]+" "+G.ind.n+" → okey "+COL[G.ok.c]+" "+G.ok.n;
  sel.clear();pend=[];render();if(G.turn!==0||(typeof ONLG!=="undefined"&&ONLG&&ONLG.srv))setTimeout(botTurn,2900)}
@@ -655,10 +673,31 @@ function dealFinish(){clearTimeout(DZT);if(!G||G.phase!=="zar"||!G.dz||!G.dz.n||
 function dzIste(side){if(!G||G.phase!=="zar"||!G.dz||G.dz.d!==0)return;
  if(typeof ONLG!=="undefined"&&ONLG&&!ONLG.host){const key=G.hand+"|"+(G.bz||0)+"|"+(side||"z");if(ONLG.dzSent===key)return;ONLG.dzSent=key;onlTo(ONLG.hostId,side?{k:"zs",side,hand:G.hand,bz:G.bz||0}:{k:"zr",hand:G.hand,bz:G.bz||0});return}
  if(side)zarSec(0,side);else zarAt(0)}
+// Seçimden sonra: sayılan desteler oyuncuların önüne konur (sağındaki, karşısı, solundaki, kendisi; ikişer deste),
+// başlayanın 15. taşı onun 2. destesinin yanına. Sonra dağıtım animasyonu taşları bu destelerden ıstakalara uçurur.
+let DSTK=null;
+function dzFx(z,ix,who){const key=G.hand+"|"+(G.bz||0)+"|"+z.n+z.side;if(DSTK&&DSTK.key===key)return;dzFxEnd();
+ const B=document.querySelector(".board");if(!B)return;const br=B.getBoundingClientRect(),row=[...document.querySelectorAll("#dagx .dzs")];if(row.length!==15)return;
+ const ov=document.createElement("div");ov.id="dagfx";document.body.appendChild(ov);DSTK={key,ov,st:[[],[],[],[]],ex:null,timers:[]};
+ const cx=br.left+br.width/2,cy=br.top+br.height/2,W=30,Hh=36,gap=36;
+ const spot=(k,slot)=>{// slot: 0,1 deste; 2 artan taş
+  const o=(slot-0.5)*gap+(slot===2?6:0);if(k===0)return{x:cx+o,y:br.bottom-Hh*0.9,r:0};if(k===2)return{x:cx-o,y:br.top+Hh*0.9,r:180};
+  if(k===1)return{x:br.right-Hh*1.1,y:cy-o,r:-90};return{x:br.left+Hh*1.1,y:cy+o,r:90}};
+ const mk=(cls,a,lay)=>{const e=document.createElement("div");e.className="dstk "+cls;e.innerHTML="<i></i>".repeat(lay);e.style.transform=`translate(${a.x}px,${a.y}px)`;ov.appendChild(e);return e};
+ const go=(e,b,ms)=>{void e.offsetWidth;e.style.transitionDuration=ms+"ms";e.style.transform=`translate(${b.x}px,${b.y}px) rotate(${b.r}deg)`};
+ const T1=z.n*90+300;
+ for(let j=0;j<8;j++){const el=row[ix(z.n+1+j)],k=who[j%4],sl=j<4?0:1;
+  DSTK.timers.push(setTimeout(()=>{if(!DSTK||!el.isConnected)return;const r0=el.getBoundingClientRect();const e=mk("",{x:r0.left+r0.width/2,y:r0.top+r0.height/2},3);el.style.visibility="hidden";go(e,spot(k,sl),380);DSTK.st[k][sl]=e;try{snd([360+j*20],.02)}catch(x){}},T1+j*230))}
+ DSTK.timers.push(setTimeout(()=>{if(!DSTK)return;const el=row[ix(z.n+9)];if(!el||!el.isConnected)return;const r0=el.getBoundingClientRect();const e=mk("one",{x:r0.left+r0.width/2,y:r0.top+r0.height/2},1);go(e,spot(who[0],2),380);DSTK.ex=e},T1+8*230+120))}
+function dzFxEnd(){if(!DSTK)return;DSTK.timers.forEach(clearTimeout);if(DSTK.ov)DSTK.ov.remove();DSTK=null}
+function dzSrc(k,r){// dağıtım animasyonunda r. tur taşının çıktığı yer (oyuncunun önündeki deste)
+ if(!DSTK)return null;const e=r<7?DSTK.st[k][0]:r<14?DSTK.st[k][1]:DSTK.ex;if(!e)return null;const b=e.getBoundingClientRect();if(!b.width)return null;
+ if(r===6||r===13||r===14)setTimeout(()=>{e.style.opacity="0"},120);else{const L=e.querySelectorAll("i");if(L.length>1&&r%3===2)L[L.length-1].remove()}
+ return{x:b.left+b.width/2,y:b.top+b.height/2}}
 function onlSrvZar(from,d){const s=ONLG.seats.findIndex(p=>p.id===from&&!p.bot);if(s<0||!G||G.phase!=="zar"||!G.dz||G.dz.d!==s||d.hand!==G.hand||(d.bz||0)!==(G.bz||0))return;if(d.k==="zr")zarAt(s);else zarSec(s,d.side)}
 // masada desteler, zar ve seçim düğmeleri
 function dzUI(){const B=document.querySelector(".board");let o=$("dagx");document.body.classList.toggle("dzon",!!(G&&G.phase==="zar"&&G.dz&&B&&!$("hm")));
- if(!G||G.phase!=="zar"||!G.dz||!B||$("hm")){if(o)o.remove();return}
+ if(!G||G.phase!=="zar"||!G.dz||!B||$("hm")){if(o)o.remove();if(DSTK&&(!G||$("hm")||G.phase==="zar"))dzFxEnd();else if(DSTK&&!DEAL&&!DSTK.tm)DSTK.tm=setTimeout(()=>{if(!DEAL)dzFxEnd()},6000);return}
  if(!o||o.parentNode!==B){if(o)o.remove();o=document.createElement("div");o.id="dagx";B.appendChild(o)}
  const z=G.dz,d=z.d,ben=d===0,nm=k=>k===0?"Sen":NAMES[k].replace(/ 🤖| 🤝/g,"").slice(0,6),ix=z.side?dzOrder(z.n,z.side):null;
  const who=[(d+1)%4,(d+2)%4,(d+3)%4,d],rol=new Array(15).fill(null);
@@ -674,7 +713,7 @@ function dzUI(){const B=document.querySelector(".board");let o=$("dagx");documen
  if(ben&&!z.n)h+=`<button class="p" onclick="dzIste()">🎲 Zar at</button>`;
  else if(ben&&!z.side)h+=`<button class="p" onclick="dzIste('L')">‹ Soldan say</button><button class="p" onclick="dzIste('R')">Sağdan say ›</button>`;
  else h+=`<div class="dzm">${!z.n?"Zar bekleniyor…":!z.side?z.n+" geldi · seçim bekleniyor…":(z.side==="R"?"Sağdan":"Soldan")+" "+z.n+". deste · dağıtılıyor…"}</div>`;
- h+=`</div>`;o.innerHTML=h}
+ h+=`</div>`;o.innerHTML=h;if(z.side)try{dzFx(z,ix,who)}catch(e){}}
 
 function tileEl(t,sm,pub){const e=document.createElement("div");if(t&&t.id!==undefined)e.dataset.tid=t.id;const f=fc(t);
  e.className="t"+(sm?" s":"")+" c"+(f.c??1);
@@ -795,7 +834,7 @@ function render(){
   const vb=document.querySelector("button.vcbtn");if(vb){vb.onclick=null;vb.title=vc?"Basılı tut ve konuş":"Sesli sohbet sadece sesli sohbeti açık online masalarda";vb.onpointerdown=e=>{if(vc)vcPTT(true,e)}}}
  if(ipn&&me.pairOpen)ipB();else B((me.open?"Seri koy":"Seri aç")+(rs.m?" · "+yan(rs.m):""),()=>autoOpen(false),"p",!(mine&&ph==="play"&&rs.m>0&&!me.pairOpen));
  B("Taşları işle",autoIslem,"p",!(mine&&ph==="play"&&me.open&&!mustR&&me.rack.some(t=>effMark(t)===3)));
- B("Ceza yaz (500)",openRep,"p",G.over||!G.p.some((p,k)=>k&&p.disc.length));
+ B("Ceza yaz",openRep,"p",G.over||!G.p.some((p,k)=>k&&p.disc.length));
  $("msg").textContent=G.over?G.log:(mine?G.log+(me.open||ph==="draw"?"":" · Açmak için perlerin toplamı en az "+yan(51)+" olmalı"+(G.maxOpen?" ve "+yan(G.maxOpen)+"'i aşmalı":"")+"."):"Sıra "+NAMES[G.turn]+"'de…");
  const t=$("score");t.innerHTML="<tr><th>El</th>"+(G.mode==="team"?[NAMES[0],NAMES[2],"Biz",NAMES[1],NAMES[3],"Onlar"]:NAMES).map(n=>`<th>${n}</th>`).join("")+"</tr>"+G.hist.map((h,i)=>`<tr><td class="${h.big?"big":""}">${i+1}${h.big?" (büyük)":""}</td>${tcells(h.pen)}</tr>`).join("")+"<tr><th>Toplam</th>"+tcells(G.score,1)+"</tr>";
  if(rep)renderRep();
@@ -1296,7 +1335,7 @@ function showProf(k){if($("prof"))return;const me=k===0,b=bp(k)||{lv:1,chips:0,g
  if(q(".fr"))q(".fr").onclick=()=>{toast("Arkadaş isteği gönderildi (çevrimiçi oyunda çalışacak)")};if(q(".ms"))q(".ms").onclick=()=>{toast("Mesajlaşma çevrimiçi oyunda açılacak")}}
 function showInfo(){if($("inf"))return;const st=stats(),o=document.createElement("div");o.id="inf";o.className="ovl";
  o.innerHTML=`<div class="box"><h2>Oyun bilgileri</h2><div class="sg"><div><b>${st.g}</b>oyun</div><div><b>${st.w}</b>galibiyet</div><div><b>${st.b===null?"–":st.b}</b>en iyi ceza</div><div><b>${st.g?Math.round(st.t/st.g):"–"}</b>ort. ceza</div></div></div>`;document.body.appendChild(o);o.onclick=e=>{if(e.target===o)o.remove()}}
-const RULES_NEW="<b>Bu oyunda uygulanan kurallar</b><br>• Hiçbir oyuncunun attığı ilk taş yerden alınamaz ve ilk turunda yerden taş alamazsın. Masada 'ilk turda açılabilir' seçiliyse bu iki kural da uygulanmaz.<br>• Çift açmak için en az çift sayısı şartı yoktur; toplam en az 51 olmalı.<br>• Göstergeyle aynı taş elindeyse, aynı renkten herhangi bir taşla çift olarak indirilebilir; bu çiftte iki taş da göstergenin değeri kadar sayılır.<br>• Per açtığın turda eli bitiremezsin; en erken sonraki turunda bitirebilirsin.<br>• Açmak için perlerin toplamı en az 51 olmalı; önceki açan varsa onun toplamını aşmalısın.<br>• Seri yere en fazla 5 taşla iner; daha uzun seri iki per olarak indirilir.<br>• Bir taşın yanına yalnızca iki okey konarak per açılamaz; perde en az iki gerçek taş olmalı ki erkek mi dişi mi olduğu belli olsun (ör. kırmızı 9 + sarı 9 + okey erkek per, 9 + okey + okey + 12 dişi per).<br>• Yere inen bir pere bir turda her yana en fazla bir taş işlenir; araya okey koyarak daha fazla taş işlenebilir.<br>• Masa ayarı '2 ayrı perle bitilmez' açıksa: eli bitirdiğin turda kendi önüne 2 ayrı per indiremezsin. Çifte giden oyuncular için geçerli değildir; çifte gidene işlenen çiftler sayılmaz.<br>• Masa ayarı 'Tek taş işlemi' açıksa: okey işlesen de perin bir tarafına bir turda yalnızca bir taş işlenir; okeyli bir perin okeyini almak için aynı turda o pere iki taş işlenemez.<br>• Normal ellerde gösterge desteden rastgele seçilir; gösterge joker çıkarsa o el büyük el olarak oynanır ve oyunda tek joker kalır.<br>• İşlediğin okeyi aynı turda geri alamazsın.<br>• Küt perdeki okey ancak per 4 taşlıyken ve doğru renkle alınır; küte okey işlediysen o tur o pere başka taş işleyemez, okeyi de alamazsın.<br>• Çift perlere taş işlenmez; okey ancak çiftin aynı taşıyla alınır.<br>• Eli son taşını yere atarak bitirirsin; son taşı pere koyarak bitiremezsin.<br>• Eşli modda eşinin perine işlemek cezasızdır.<br>• Taşa basılı tutarak Düz / Ters / Ceza işareti verebilirsin. Ters çevrilen taş beyaz görünür; okeyse üstünde 'okey' yazar. 'Seri diz' ters çevirmediğin okeyi normal taş sayar.<br>• Yere indirilen okey ters (beyaz) durur. Taşa çift tıklarsan taş yere atılır.<br>• Taş atmadan önce, o tur yere indirdiğin perleri 'Açmayı geri al' (açılış turunda) ya da 'Perleri geri al' (daha önce açtıysan) ile ıstakana geri çekebilirsin. Önce işlemeler, sonra perler son yapılandan başlayarak geri alınır. Ceza yazdıktan sonra geri alınamaz.<br>• Ceza işaretli olup ıstakandaki hiçbir perde kullanılmayan taşlar, Seri diz / Çift diz yapınca ya da taşı elle Ceza işaretleyince ıstakanın sağ alt köşesine dizilir.<br>• Gösterge çifti: göstergenin eşi elindeyse yanına aynı renkten herhangi bir taş koyup çift indirebilirsin; ikisi de gösterge değerinde sayılır. Yanına koyduğun taşı sadece sen görürsün, diğerleri yalnız rengini görür; o taş atıldığında ceza yazılamaz. O taşın eşini bulursan (soldan alsan bile) yanına koyup göstergeyi ıstakana geri alırsın; o zaman iki taş da herkese açılır. Basılı tut menüsündeki 'Gösterge yanı' taşı göstergenin yanına koyar; Çift diz göstergeyi kendiliğinden aynı renkten bir taşla eşler.<br>• 'Gösterge elimde demek zorunlu' masa ayarı: göstergeyi kullanabilmek için ilk turunda taş çekmeden (başlayan oyuncu taş atmadan) 'Gösterge elimde' butonuna basmalısın. Ayar kapalıysa gösterge her zaman kullanılabilir.<br>• Dağıtım: taşlar 7'şerli 15 deste halinde dizilir, 1 taş artar. Başlayanın solundaki oyuncu dağıtır: zar atar, desteleri sağdan ya da soldan sayar, zarın gösterdiği desteye artan taşı koyar; sonraki desteler sırayla sağındakine, karşısındakine, solundakine ve kendisine verilir (herkese 2 deste). Başlayan (dağıtanın sağındaki) bir sonraki desteden 1 taş daha alıp 15 taşla başlar. Dağıtan 20 saniyede zar atmazsa ya da 15 saniyede seçim yapmazsa sistem yapar.<br>• 'El bozdurma' masa ayarı: Var ise ıstakasında 9'dan büyük taş ve okey olmayan oyuncu eli bozdurabilir; Yok ise bozdurma yapılamaz.<br><br><b>Önceki sürüm notları</b><br>";
+const RULES_NEW="<b>Bu oyunda uygulanan kurallar</b><br>• Hiçbir oyuncunun attığı ilk taş yerden alınamaz ve ilk turunda yerden taş alamazsın. Masada 'ilk turda açılabilir' seçiliyse bu iki kural da uygulanmaz.<br>• Çift açmak için en az çift sayısı şartı yoktur; toplam en az 51 olmalı.<br>• Göstergeyle aynı taş elindeyse, aynı renkten herhangi bir taşla çift olarak indirilebilir; bu çiftte iki taş da göstergenin değeri kadar sayılır.<br>• Per açtığın turda eli bitiremezsin; en erken sonraki turunda bitirebilirsin.<br>• Açmak için perlerin toplamı en az 51 olmalı; önceki açan varsa onun toplamını aşmalısın.<br>• Seri yere en fazla 5 taşla iner; daha uzun seri iki per olarak indirilir.<br>• Bir taşın yanına yalnızca iki okey konarak per açılamaz; perde en az iki gerçek taş olmalı ki erkek mi dişi mi olduğu belli olsun (ör. kırmızı 9 + sarı 9 + okey erkek per, 9 + okey + okey + 12 dişi per).<br>• Yere inen bir pere bir turda her yana en fazla bir taş işlenir; araya okey koyarak daha fazla taş işlenebilir.<br>• Masa ayarı '2 ayrı perle bitilmez' açıksa: eli bitirdiğin turda kendi önüne 2 ayrı per indiremezsin. Çifte giden oyuncular için geçerli değildir; çifte gidene işlenen çiftler sayılmaz.<br>• Masa ayarı 'Tek taş işlemi' açıksa: okey işlesen de perin bir tarafına bir turda yalnızca bir taş işlenir; okeyli bir perin okeyini almak için aynı turda o pere iki taş işlenemez.<br>• Normal ellerde gösterge desteden rastgele seçilir; gösterge joker çıkarsa o el büyük el olarak oynanır ve oyunda tek joker kalır.<br>• İşlediğin okeyi aynı turda geri alamazsın.<br>• Küt perdeki okey ancak per 4 taşlıyken ve doğru renkle alınır; küte okey işlediysen o tur o pere başka taş işleyemez, okeyi de alamazsın.<br>• Çift perlere taş işlenmez; okey ancak çiftin aynı taşıyla alınır.<br>• Eli son taşını yere atarak bitirirsin; son taşı pere koyarak bitiremezsin.<br>• Eşli modda eşinin perine işlemek cezasızdır.<br>• Taşa basılı tutarak Düz / Ters / Ceza işareti verebilirsin. Ters çevrilen taş beyaz görünür; okeyse üstünde 'okey' yazar. 'Seri diz' ters çevirmediğin okeyi normal taş sayar.<br>• Yere indirilen okey ters (beyaz) durur. Taşa çift tıklarsan taş yere atılır.<br>• Taş atmadan önce, o tur yere indirdiğin perleri 'Açmayı geri al' (açılış turunda) ya da 'Perleri geri al' (daha önce açtıysan) ile ıstakana geri çekebilirsin. Önce işlemeler, sonra perler son yapılandan başlayarak geri alınır. Ceza yazdıktan sonra geri alınamaz.<br>• Ceza işaretli olup ıstakandaki hiçbir perde kullanılmayan taşlar, Seri diz / Çift diz yapınca ya da taşı elle Ceza işaretleyince ıstakanın sağ alt köşesine dizilir.<br>• Gösterge çifti: göstergenin eşi elindeyse yanına aynı renkten herhangi bir taş koyup çift indirebilirsin; ikisi de gösterge değerinde sayılır. Yanına koyduğun taşı sadece sen görürsün, diğerleri yalnız rengini görür; o taş atıldığında ceza yazılamaz. O taşın eşini bulursan (soldan alsan bile) yanına koyup göstergeyi ıstakana geri alırsın; o zaman iki taş da herkese açılır. Basılı tut menüsündeki 'Gösterge yanı' taşı göstergenin yanına koyar; Çift diz göstergeyi kendiliğinden aynı renkten bir taşla eşler.<br>• 'Gösterge elimde demek zorunlu' masa ayarı: göstergeyi kullanabilmek için ilk turunda taş çekmeden (başlayan oyuncu taş atmadan) 'Gösterge elimde' butonuna basmalısın. Ayar kapalıysa gösterge her zaman kullanılabilir.<br>• Dağıtım: taşlar 7'şerli 15 deste halinde dizilir, 1 taş artar. Başlayanın solundaki oyuncu dağıtır: zar atar, desteleri sağdan ya da soldan sayar, zarın gösterdiği desteye artan taşı koyar; sonraki desteler sırayla sağındakine, karşısındakine, solundakine ve kendisine verilir (herkese 2 deste). Başlayan (dağıtanın sağındaki) bir sonraki desteden 1 taş daha alıp 15 taşla başlar. Normal elde o desteden sıradaki taş gösterge olur. Dağıtan 20 saniyede zar atmazsa ya da 15 saniyede seçim yapmazsa sistem yapar.<br>• 'El bozdurma' masa ayarı: Var ise ıstakasında 9'dan büyük taş ve okey olmayan oyuncu eli bozdurabilir; Yok ise bozdurma yapılamaz.<br><br><b>Önceki sürüm notları</b><br>";
 
 // ---- öğrenme oyunu ----
 const TT=(c,n)=>`<div class="t c${c}">${n}<i>●</i></div>`,TO=()=>`<div class="t c1">★<i>okey</i></div>`,TR=a=>`<div class="tr">${a.join("")}</div>`;
@@ -1918,8 +1957,8 @@ function dealHook(){if(!G||!G.p||G.over||typeof ONLG!=="undefined"&&ONLG&&ONLG.s
  if(k!==DEALK){DEALK=k;const fresh=G.table.length===0&&G.p.every(p=>p.disc.length===0)&&G.p[0].rack.length>=14;if(fresh&&$("rack")&&!$("hm"))dealStart()}
  if(DEAL)dealMask()}
 function dealMask(){document.querySelectorAll("#rack .slot").forEach(s=>{const t=s.querySelector(".t");if(t)t.style.visibility=DEAL.shown.has(+s.dataset.i)?"":"hidden"})}
-function dealEnd(){if(!DEAL)return;DEAL.timers.forEach(clearTimeout);const o=$("dealfx");if(o)o.remove();DEAL=null;document.querySelectorAll("#rack .slot .t").forEach(t=>t.style.visibility="");const g=document.querySelector("#mid .t");if(g){g.classList.remove("pop");void g.offsetWidth;g.classList.add("pop")}try{bzUI()}catch(e){}}
-function dealStart(){dealEnd();const me=G.p[0],order=me.slots.map((t,i)=>t?i:-1).filter(i=>i>=0);
+function dealEnd(keep){if(!keep)try{dzFxEnd()}catch(e){}if(!DEAL)return;DEAL.timers.forEach(clearTimeout);const o=$("dealfx");if(o)o.remove();DEAL=null;document.querySelectorAll("#rack .slot .t").forEach(t=>t.style.visibility="");const g=document.querySelector("#mid .t");if(g){g.classList.remove("pop");void g.offsetWidth;g.classList.add("pop")}try{bzUI()}catch(e){}}
+function dealStart(){dealEnd(true);const me=G.p[0],order=me.slots.map((t,i)=>t?i:-1).filter(i=>i>=0);
  DEAL={shown:new Set(),order,idx:0,timers:[]};dealMask();
  {const rt=document.querySelector("#rack .slot .t");if(rt){const b=rt.getBoundingClientRect();document.documentElement.style.setProperty("--tw",b.width+"px");document.documentElement.style.setProperty("--th",b.height+"px")}}
  const ov=document.createElement("div");ov.id="dealfx";ov.innerHTML='<div class="sk">Taşlar dağıtılıyor · geçmek için dokun</div>';ov.onclick=dealEnd;document.body.appendChild(ov);
@@ -1934,8 +1973,9 @@ function dealStart(){dealEnd();const me=G.p[0],order=me.slots.map((t,i)=>t?i:-1)
  const step=36,cntOf=k=>k===0?DEAL.order.length:G.p[k].rack.length;let n=0;
  for(let r=0;r<15;r++)for(let j=0;j<4;j++){const k=(G.start+j)%4;if(r>=cntOf(k))continue;const d=n++*step;
   DEAL.timers.push(setTimeout(()=>{if(!DEAL)return;if(n<80&&(r%2===0))try{snd([300+k*40],.02)}catch(e){}
-   if(k!==0){const a=to(k);fly("dt sg",from,{x:a.x+(Math.random()-.5)*20,y:a.y+(Math.random()-.5)*10},(Math.random()-.5)*30,300);return}
-   if(DEAL.idx>=DEAL.order.length)return;const si=DEAL.order[DEAL.idx++];fly("dt one",from,slotPos(si),0,300,()=>{if(!DEAL)return;DEAL.shown.add(si);dealMask()})},d))}
+   const src=dzSrc(k,r)||from;
+   if(k!==0){const a=to(k);fly("dt sg",src,{x:a.x+(Math.random()-.5)*20,y:a.y+(Math.random()-.5)*10},(Math.random()-.5)*30,300);return}
+   if(DEAL.idx>=DEAL.order.length)return;const si=DEAL.order[DEAL.idx++];fly("dt one",src,slotPos(si),0,300,()=>{if(!DEAL)return;DEAL.shown.add(si);dealMask()})},d))}
  DEAL.timers.push(setTimeout(dealEnd,n*step+380))}
 // ---- sesli sohbet: mikrofon -> 12 kHz mu-law -> sunucu -> masadaki diğer oyuncular ----
 const VC={stream:null,ctx:null,proc:null,ptt:false,open:false,mute:false,buf:[],next:[0,0,0,0],last:[0,0,0,0],me:-1,cfg:null,starting:false,tx:0};
@@ -2082,4 +2122,12 @@ function bzUI(){let z=$("bzx");const bd=document.querySelector(".board");
 (function(){const _b=botTurn;botTurn=function(){if(G&&G.bzT&&Date.now()-G.bzT<2700)return;return _b.apply(this,arguments)}})();
 if(typeof showHome==="function"){const _sh=showHome;showHome=function(){const z=$("dzx");if(z)z.remove();{const b=$("bzx");if(b)b.remove()}for(let k=0;k<4;k++){const t=$("tb"+k);if(t)t.remove()}return _sh.apply(this,arguments)}}
 if(typeof addEventListener==="function")addEventListener("resize",()=>{try{dzLayout()}catch(e){}try{tbLayout()}catch(e){}});
+
+// ıstaka yanındaki buton yazıları: kutusuna sığan en büyük boyut
+function fitBtns(){document.querySelectorAll(".rackrow .sbar button,.rackrow .sd").forEach(b=>{const k=b.textContent+"|"+b.clientWidth+"x"+b.clientHeight;if(b.dataset.fk===k)return;b.dataset.fk=k;
+ if(!b.clientWidth||!b.clientHeight)return;const sd=b.classList.contains("sd");let lo=10,hi=sd?30:26;b.style.setProperty("line-height","1.12","important");
+ const ok=f=>{b.style.setProperty("font-size",f+"px","important");return b.scrollWidth<=b.clientWidth+1&&b.scrollHeight<=b.clientHeight+1};
+ while(hi-lo>0.5){const m=(lo+hi)/2;if(ok(m))lo=m;else hi=m}ok(Math.floor(lo*2)/2);b.dataset.fk=b.textContent+"|"+b.clientWidth+"x"+b.clientHeight})}
+(function(){const _r=render;render=function(){const r=_r.apply(this,arguments);try{fitBtns()}catch(e){}return r}})();
+addEventListener("resize",()=>setTimeout(()=>{try{fitBtns()}catch(e){}},60));
 </script></body></html>
