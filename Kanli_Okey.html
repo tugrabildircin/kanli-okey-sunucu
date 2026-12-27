@@ -593,7 +593,7 @@ function deal(){
  G.p=[0,1,2,3].map(()=>({rack:[],open:false,disc:[],turns:0,pen:0,total:0}));
  G.start=G.hand%4;
  for(let k=0;k<4;k++)for(let i=0;i<(k===G.start?15:14);i++)G.p[k].rack.push(G.deck.pop());
- G.table=[];G.flags=[null,null,null,null];G.plog=[];G.turn=G.start;G.phase=G.start===0?"discardOnly":"bot";G.maxOpen=0;G.must=null;G.touched=new Set();G.sides=new Map();G.okPlaced=new Set();G.tn0=0;G.over=false;G.lastDisc=null;G.marks={};G.pq=[];
+ G.mv=[];G.table=[];G.flags=[null,null,null,null];G.plog=[];G.turn=G.start;G.phase=G.start===0?"discardOnly":"bot";G.maxOpen=0;G.must=null;G.touched=new Set();G.sides=new Map();G.okPlaced=new Set();G.tn0=0;G.over=false;G.lastDisc=null;G.marks={};G.pq=[];
  G.log=G.indJ?"Gösterge joker çıktı: bu el büyük el olarak oynanır, oyunda tek joker var.":big?"Büyük el: gösterge yok, sahte okeyler joker.":"Gösterge "+COL[G.ind.c]+" "+G.ind.n+" → okey "+COL[G.ok.c]+" "+G.ok.n;
  sel.clear();pend=[];render();if(G.turn!==0||(ONLG&&ONLG.srv))setTimeout(botTurn,2900)}
 function tileEl(t,sm,pub){const e=document.createElement("div");if(t&&t.id!==undefined)e.dataset.tid=t.id;const f=fc(t);
@@ -738,7 +738,7 @@ function botRepTaken(t){if(!G||G.over||G.turn!==0||G.phase!=="play"||G.takenT!==
 function timeUp(){if(!G||G.over||G.turn!==0)return;closeRep();ezClear();LT={};
  restoreSnap();
  sel=new Set();pend=[];G.pq=[];G.must=null;const me=G.p[0];
- let drawn=null;if(G.phase==="draw"){if(!G.deck.length)return endHand(-1);const nt=G.deck.pop();me.rack.push(nt);G.fresh=nt.id;G.cm=false;G.touched=new Set();G.sides=new Map();G.okPlaced=new Set();G.tn0=G.table.length;G.phase="play";drawn=nt}
+ let drawn=null;if(G.phase==="draw"){if(!G.deck.length)return endHand(-1);const nt=G.deck.pop();me.rack.push(nt);G.fresh=nt.id;G.cm=false;G.touched=new Set();G.sides=new Map();G.okPlaced=new Set();G.tn0=G.table.length;G.phase="play";drawn=nt;G.mv=[{a:"d"}]}
  sync();const t=drawn||autoTile();sel=new Set([t.id]);discard();
  toast("Süren doldu: yaptığın işlemler iptal edildi, sistem taş attı.");TM={g:G,key:G.over?"":tmKey(),t0:Date.now(),last:Date.now()};SNAP=null}
 function tmKey(){return G.hand+":"+G.turn+":"+G.p[G.turn].turns}
@@ -812,6 +812,8 @@ function sqApply(){document.querySelectorAll(".quad .meld .t[data-tid]").forEach
  for(let k=0;k<4;k++){const c=$("c"+k);if(!c)continue;const t=c.querySelector(".t:not(.snu)"),u=c.querySelector(".snu");if(!t){if(u)u.remove();continue}
   if(SQH.d.has(k)){t.style.visibility="hidden";const p=G.p[k],pv=p&&p.disc[p.disc.length-2];if(pv&&!u){const e=tileEl(pv);e.classList.add("snu");e.style.cssText=`position:absolute;left:${t.offsetLeft}px;top:${t.offsetTop}px;width:${t.offsetWidth}px;height:${t.offsetHeight}px;margin:0;pointer-events:none;animation:none`;t.after(e)}}
   else{t.style.visibility="";if(u)u.remove()}}}
+// Oyuncunun bu turdaki hamleleri sırasıyla (animasyonlar bu sırayla oynar)
+function mvAdd(o){if(!G)return;if(!G.mv)G.mv=[];G.mv.push(o)}
 function sahne(){if(!G||!G.p||!G.table)return;const key=G.hand+"|"+(G.bz||0)+"|"+G.start;
  const cur={key,turn:G.turn,over:G.over,dn:G.deck?G.deck.length:0,tab:G.table.map(m=>m.tiles.map(t=>t.id)),own:G.table.map(m=>m.owner),dl:G.p.map(p=>p.disc.length),dt:G.p.map(p=>snFace(p.disc[p.disc.length-1])),ok:new Set(G.table.flatMap(m=>m.tiles.filter(isOk).map(t=>t.id)))};
  const prev=SN;
@@ -821,42 +823,52 @@ function sahne(){if(!G||!G.p||!G.table)return;const key=G.hand+"|"+(G.bz||0)+"|"
    const b=e.getBoundingClientRect();if(!b.width)return;const g=e.cloneNode(true),rot=prev.pos.rot.get(t.id)||0;e.style.visibility="hidden";
    snFly(g,at,{x:b.left+b.width/2,y:b.top+b.height/2},b.width,b.height,0,(Math.abs(rot)===90?at.h:at.w)/b.width,1,()=>{const e2=document.querySelector(`#rack .t[data-tid="${t.id}"]`);if(e2)e2.style.visibility=""});try{snd([520],.03)}catch(x){}})}
  if(prev&&prev.key===key&&!G.over&&!$("hm")&&!(typeof DEAL!=="undefined"&&DEAL)&&prev.turn!==0&&(cur.turn===prev.turn||cur.turn===(prev.turn+1)%4)){
-  const k=prev.turn,pr=(k+3)%4,seat=()=>snCtr($("s"+k))||snCtr($("c"+k)),steps=[];
+  const k=prev.turn,pr=(k+3)%4,seat=()=>snCtr($("s"+k))||snCtr($("c"+k)),steps=[],ST=new Map(),put=(key,f)=>{ST.set(key,f)},MV=(G.mv||[]).slice();
   // 0) desteden çekme
-  if(cur.dn===prev.dn-1&&!(cur.dl[pr]===prev.dl[pr]-1))steps.push(()=>{const a=snCtr(document.querySelector("#mid .deck")),s0=seat();if(!a||!s0)return;const ov=snOv(),t=document.createElement("div");t.className="dt sg";t.style.transform=`translate(${a.x}px,${a.y}px)`;ov.appendChild(t);void t.offsetWidth;t.style.transform=`translate(${s0.x}px,${s0.y}px)`;try{snd([420],.03)}catch(e){}setTimeout(()=>t.remove(),420)});
+  if(cur.dn===prev.dn-1&&!(cur.dl[pr]===prev.dl[pr]-1))put("d",()=>{const a=snCtr(document.querySelector("#mid .deck")),s0=seat();if(!a||!s0)return;const ov=snOv(),t=document.createElement("div");t.className="dt sg";t.style.transform=`translate(${a.x}px,${a.y}px)`;ov.appendChild(t);void t.offsetWidth;t.style.transform=`translate(${s0.x}px,${s0.y}px)`;try{snd([420],.03)}catch(e){}setTimeout(()=>t.remove(),420)});
   // 1) soldan alma
   if(cur.dl[pr]===prev.dl[pr]-1&&prev.dt[pr]){const f=prev.dt[pr],at=prev.pos.r.get(f.id);if(at){const gh=snTile(f);gh.style.cssText=`position:fixed;left:${at.x-at.w/2}px;top:${at.y-at.h/2}px;width:${at.w}px;height:${at.h}px;margin:0;z-index:61;pointer-events:none`;snOv().appendChild(gh);SQH.g.push(gh);
-    steps.push(()=>{const s0=seat();gh.remove();SQH.g=SQH.g.filter(x=>x!==gh);if(s0)snFly(snTile(f),at,s0,at.w,at.h,0,1,.6)})}}
+    put("l",()=>{const s0=seat();gh.remove();SQH.g=SQH.g.filter(x=>x!==gh);if(s0)snFly(snTile(f),at,s0,at.w,at.h,0,1,.6)})}}
   // 2) yeni perler
   for(let i=prev.tab.length;i<cur.tab.length;i++){if(cur.own[i]===undefined)continue;SQH.m.add(i);const ii=i;
-   steps.push(()=>{const m=document.querySelector(`.quad .meld[data-i="${ii}"]`),s0=seat();SQH.m.delete(ii);if(!m||!s0){sqApply();return}const b=m.getBoundingClientRect(),r=snRot(m),yan=Math.abs(r)===90,w=yan?b.height:b.width,h=yan?b.width:b.height;
+   put("m"+ii,()=>{const m=document.querySelector(`.quad .meld[data-i="${ii}"]`),s0=seat();SQH.m.delete(ii);if(!m||!s0){sqApply();return}const b=m.getBoundingClientRect(),r=snRot(m),yan=Math.abs(r)===90,w=yan?b.height:b.width,h=yan?b.width:b.height;
     const t0=m.querySelector(".t"),tb=t0?t0.getBoundingClientRect():null,tw=tb?(yan?tb.height:tb.width):30;const g=m.cloneNode(true);g.style.setProperty("--tw",tw+"px");g.style.setProperty("--th",(tw*1.2157)+"px");g.style.display="flex";g.style.gap=getComputedStyle(m).gap;
     m.style.visibility="hidden";snFly(g,s0,{x:b.left+b.width/2,y:b.top+b.height/2},w,h,r,.6,1,()=>{sqApply()})})}
   // 3) işlenen taşlar ve alınan okeyler (mevcut perlerde)
-  // Sıra: önce okeyin yerine konan / işlenen normal taşlar (okey o anda oyuncuya uçar), en son okeylerin yeni yerlerine işlenmesi.
-  // Aynı perin içinde yer değiştiren okey de "çıktı + yeniden işlendi" sayılır (yoksa eski yeri boş kalıp okey hemen yeni yerinde görünüyordu).
-  const st3a=[],st3b=[];
+  // Okeyin yerine konan taş geldiğinde okey oyuncuya uçar. Taş eklenince perde kendiliğinden kayan okey (ör. 10-11-okey-13'e 12 gelince okey 9 olur) yerinde kayar.
+  const mvT=new Map();MV.forEach(o=>{if(o.a==="t")mvT.set(o.id,o)});const st3a=[],st3b=[];
   for(let i=0;i<Math.min(prev.tab.length,cur.tab.length);i++){const a=new Set(prev.tab[i]),b=new Set(cur.tab[i]);
    const com=prev.tab[i].filter(id=>b.has(id)),comC=cur.tab[i].filter(id=>a.has(id));
    const moved=com.filter(id=>prev.ok.has(id)&&cur.ok.has(id)&&com.indexOf(id)!==comC.indexOf(id));
-   const add=cur.tab[i].filter(id=>!a.has(id)||moved.includes(id)),rem=prev.tab[i].filter(id=>!b.has(id)||moved.includes(id));
-   const outs=rem.filter(id=>prev.ok.has(id));const ogh=new Map();outs.forEach(oid=>{const at=prev.pos.r.get(oid);if(!at)return;const gh=snTile({id:oid,c:0,n:1,f:false},0,0,"wt");gh.textContent="";gh.style.cssText=`position:fixed;left:${at.x-at.w/2}px;top:${at.y-at.h/2}px;width:${at.w}px;height:${at.h}px;margin:0;z-index:61;pointer-events:none;box-shadow:none`;snOv().appendChild(gh);SQH.g.push(gh);ogh.set(oid,gh)});
+   const reAdd=moved.filter(id=>mvT.has(id)),slide=moved.filter(id=>!mvT.has(id));
+   const add=cur.tab[i].filter(id=>!a.has(id)||reAdd.includes(id)),rem=prev.tab[i].filter(id=>!b.has(id)||reAdd.includes(id));
+   const ghost=rem.filter(id=>prev.ok.has(id)).concat(slide);const ogh=new Map();ghost.forEach(oid=>{const at=prev.pos.r.get(oid);if(!at)return;const gh=snTile({id:oid,c:0,n:1,f:false},0,0,"wt");gh.textContent="";gh.style.cssText=`position:fixed;left:${at.x-at.w/2}px;top:${at.y-at.h/2}px;width:${at.w}px;height:${at.h}px;margin:0;z-index:61;pointer-events:none;box-shadow:none`;snOv().appendChild(gh);SQH.g.push(gh);ogh.set(oid,gh)});
    const ghOff=oid=>{const gh=ogh.get(oid);if(gh){gh.remove();SQH.g=SQH.g.filter(x=>x!==gh)}};
+   const outs=rem.filter(id=>prev.ok.has(id));
    const okOut=oid=>{ghOff(oid);const at=prev.pos.r.get(oid),s0=seat();if(at&&s0){const gh=snTile({id:oid,c:0,n:1,f:false},0,0,"wt");gh.classList.add("wt");gh.textContent="";snFly(gh,at,s0,prev.pos.rot.get(oid)%180?at.h:at.w,prev.pos.rot.get(oid)%180?at.w:at.h,prev.pos.rot.get(oid)||0,1,.6)}};
+   const okSlide=oid=>{const at=prev.pos.r.get(oid),e=document.querySelector(`.quad .meld .t[data-tid="${oid}"]`);ghOff(oid);SQH.t.delete(oid);if(!at||!e){sqApply();return}
+     const bb=e.getBoundingClientRect(),rr=snRot(e),yan=Math.abs(rr)===90,w=yan?bb.height:bb.width,h=yan?bb.width:bb.height;const g=e.cloneNode(true);e.style.visibility="hidden";snFly(g,at,{x:bb.left+bb.width/2,y:bb.top+bb.height/2},w,h,rr,1,1,()=>sqApply())};
    const nAdd=add.filter(id=>!cur.ok.has(id)),oAdd=add.filter(id=>cur.ok.has(id));
-   const fly=(id,out)=>()=>{const e=document.querySelector(`.quad .meld .t[data-tid="${id}"]`),s0=seat();SQH.t.delete(id);out.forEach(okOut);
-     if(!e||!s0){sqApply();return}const bb=e.getBoundingClientRect(),r=snRot(e),yan=Math.abs(r)===90,w=yan?bb.height:bb.width,h=yan?bb.width:bb.height;const g=e.cloneNode(true);e.style.visibility="hidden";
-     snFly(g,s0,{x:bb.left+bb.width/2,y:bb.top+bb.height/2},w,h,r,.6,1,()=>sqApply())};
-   add.forEach(id=>SQH.t.add(id));
-   nAdd.forEach((id,j)=>st3a.push(fly(id,j===0?outs:[])));
-   if(!nAdd.length&&outs.length)st3a.push(()=>outs.forEach(okOut));
-   oAdd.forEach(id=>st3b.push(fly(id,[])))}
-  st3a.forEach(f=>steps.push(f));st3b.forEach(f=>steps.push(f));
+   // hangi taş hangi okeyi çıkardı: hamle kaydında yazıyorsa ona, yoksa perin ilk normal taşına
+   const outOf=new Map();nAdd.forEach(id=>{const o=mvT.get(id);if(o&&o.out)outOf.set(id,o.out.filter(x=>outs.includes(x)))});
+   const kalan=outs.filter(x=>![...outOf.values()].some(v=>v.includes(x)));if(kalan.length&&nAdd.length)outOf.set(nAdd[0],(outOf.get(nAdd[0])||[]).concat(kalan));
+   const fly=(id,out,sl)=>()=>{const e=document.querySelector(`.quad .meld .t[data-tid="${id}"]`),s0=seat();SQH.t.delete(id);out.forEach(okOut);
+     if(!e||!s0){sl.forEach(okSlide);sqApply();return}const bb=e.getBoundingClientRect(),r=snRot(e),yan=Math.abs(r)===90,w=yan?bb.height:bb.width,h=yan?bb.width:bb.height;const g=e.cloneNode(true);e.style.visibility="hidden";
+     snFly(g,s0,{x:bb.left+bb.width/2,y:bb.top+bb.height/2},w,h,r,.6,1,()=>{sl.forEach(okSlide);sqApply()})};
+   add.forEach(id=>SQH.t.add(id));slide.forEach(id=>SQH.t.add(id));
+   nAdd.forEach((id,j)=>{const f=fly(id,outOf.get(id)||[],j===0?slide:[]);put("t"+id,f);st3a.push("t"+id)});
+   if(!nAdd.length&&(kalan.length||slide.length)){put("o"+i,()=>{kalan.forEach(okOut);slide.forEach(okSlide)});st3a.push("o"+i)}
+   oAdd.forEach(id=>{put("t"+id,fly(id,[],[]));st3b.push("t"+id)})}
 
   // 4) atılan taş
-  if(cur.dl[k]===prev.dl[k]+1){SQH.d.add(k);steps.push(()=>{const c=$("c"+k),te=c&&c.querySelector(".t"),s0=seat();SQH.d.delete(k);if(!te||!s0){sqApply();return}
+  if(cur.dl[k]===prev.dl[k]+1){SQH.d.add(k);put("x",()=>{const c=$("c"+k),te=c&&c.querySelector(".t"),s0=seat();SQH.d.delete(k);if(!te||!s0){sqApply();return}
     const b=te.getBoundingClientRect(),mm=(c.style.transform||"").match(/rotate\((-?[\d.]+)deg\)/),r=mm?+mm[1]:0,yan=Math.abs(r)===90,w=yan?b.height:b.width,h=yan?b.width:b.height;
     const g=te.cloneNode(true);te.style.visibility="hidden";try{snd([300],.025)}catch(e){}snFly(g,s0,{x:b.left+b.width/2,y:b.top+b.height/2},w,h,r,.55,1,()=>sqApply())})}
+  // sıralama: önce oyuncunun gerçek hamle sırası (G.mv), kayıtta olmayanlar en sona alışılmış sırayla
+  {const ord=[];MV.forEach(o=>{const key=o.a==="d"?"d":o.a==="l"?"l":o.a==="m"?"m"+o.i:o.a==="t"?"t"+o.id:o.a==="x"?"x":null;if(key&&ST.has(key)&&!ord.includes(key))ord.push(key)});
+   const fb=["d","l"].concat([...ST.keys()].filter(x=>/^m/.test(x)),st3a,st3b,["x"]);fb.forEach(key=>{if(ST.has(key)&&!ord.includes(key))ord.push(key)});
+   [...ST.keys()].forEach(key=>{if(!ord.includes(key))ord.push(key)});
+   ord.forEach(key=>steps.push(ST.get(key)))}
   if(steps.length){SQ.push(...steps);sqRun()}}
  else if(prev&&prev.key!==key){SQ=[];clearTimeout(SQT);SQT=0;SQH.t.clear();SQH.m.clear();SQH.d.clear();SQH.g.forEach(x=>x.remove());SQH.g=[]}
  sqApply();cur.pos=snTake();SN=cur}
@@ -899,7 +911,7 @@ function cekYer(me,nt){const sl=me.slots||(me.slots=Array(30).fill(null));for(le
  if(j>=0)sl[j]=nt}
 function draw(src){if(G.over||G.turn!==0||G.phase!=="draw")return;if(ONLG&&!ONLG.host&&!ONLG.my)return;if(src!==1&&G.deck.length&&G.deck[G.deck.length-1].x)return;const me=G.p[0];
  if(src===1&&me.turns===0&&G.r1){G.log="İlk turunda yerden taş alamazsın.";return render()}
- if(src===1&&!G.p[3].disc.length)return;if(src===1&&G.p[3].disc.length===1&&G.r1){G.log="Bir oyuncunun attığı ilk taş yerden alınamaz.";return render()}if(src===1&&G.p[3].disc.length&&G.p[3].disc[G.p[3].disc.length-1].rep){G.log="Ceza bildirilen taş yerden alınamaz.";return render()}G.cm=false;G.touched=new Set();G.sides=new Map();G.okPlaced=new Set();G.tn0=G.table.length;
+ if(src===1&&!G.p[3].disc.length)return;if(src===1&&G.p[3].disc.length===1&&G.r1){G.log="Bir oyuncunun attığı ilk taş yerden alınamaz.";return render()}if(src===1&&G.p[3].disc.length&&G.p[3].disc[G.p[3].disc.length-1].rep){G.log="Ceza bildirilen taş yerden alınamaz.";return render()}G.cm=false;G.touched=new Set();G.sides=new Map();G.okPlaced=new Set();G.tn0=G.table.length;G.mv=[{a:src===1?"l":"d"}];
  if(src===1){const t=G.p[3].disc.pop();G.flagBak=G.flags[3];G.flags[3]=null;me.rack.push(t);G.fresh=t.id;G.must=t;G.takenFrom=3;G.takenT=t;sel.clear();if(G.flagBak&&!DUMB&&!ONLG&&Math.random()<.6)setTimeout(()=>botRepTaken(t),2500+Math.random()*5000);G.log="Soldan aldın: bu taşı içeren yeni bir per/çift indirmelisin. Onu indirmeden başka per açamaz, işleyemez, atamazsın. Olmuyorsa 'Taşı geri koy'.";}
  else{if(!G.deck.length)return endHand(-1);{const nt=G.deck.pop();me.rack.push(nt);G.fresh=nt.id;try{cekYer(me,nt)}catch(e){}}G.must=null;G.log="Per yap, aç, işle ya da at."}
  G.phase="play";render()}
@@ -921,7 +933,7 @@ function openCheck(list){const me=G.p[0],sum=list.reduce((a,m)=>a+m.value,0),np=
  return null}
 function applyOpen(list){const me=G.p[0],sum=list.reduce((a,m)=>a+m.value,0),np=list.filter(m=>m.type==="çift").length;
  if(!me.open){me.open=true;me.openT=me.turns;G.maxOpen=sum;me.openVal=sum;if(np)me.pairOpen=true}
- G.cm=true;list.forEach(m=>G.table.push({...m,owner:0}));checkMust();if(!me.rack.length)endHand(0,false);else render()}
+ G.cm=true;list.forEach(m=>{mvAdd({a:"m",i:G.table.length});G.table.push({...m,owner:0})});checkMust();if(!me.rack.length)endHand(0,false);else render()}
 function commit(){if(G.over||G.turn!==0||G.phase!=="play")return;
  const err=openCheck(pend);if(err){G.log=err;return render()}
  if(!G.p[0].rack.length){G.log="Son taşını perlere koyarak bitiremezsin; eli bitirmek için son taşı yere atmalısın.";return render()}if(ikiYasak(pend.filter(m=>m.type!=="çift").length,G.p[0].rack.length)){G.log=IKI_MSG;return render()}const list=pend;pend=[];applyOpen(list)}
@@ -954,24 +966,24 @@ function penalty0(k,x,txt){G.p[k].pen+=x;if(x>0)G.plog.push({k,x,txt:txt||"Ceza"
 function islem(i,side){if(G.over||G.turn!==0||G.phase!=="play"||sel.size!==1)return;const me=G.p[0];
  if(!me.open){G.log="İşlemek için önce açmalısın.";return render()}
  const ml=G.table[i],t=me.rack.find(x=>sel.has(x.id));
- if(t&&gySwapOk(ml,t)){const gy=gyMeld(ml);ml.tiles=sortRun([gy.x,t],"çift");ml.value=fc(t).n*2;me.rack=me.rack.filter(x=>x!==t);me.rack.push(gy.g);G.touched.add(ml);G.cm=true;sel.clear();G.log="Gizli taşın eşini koydun; gösterge "+tn(gy.g)+" ıstakana döndü.";checkMust();return render()}
+ if(t&&gySwapOk(ml,t)){const gy=gyMeld(ml);mvAdd({a:"t",id:t.id});ml.tiles=sortRun([gy.x,t],"çift");ml.value=fc(t).n*2;me.rack=me.rack.filter(x=>x!==t);me.rack.push(gy.g);G.touched.add(ml);G.cm=true;sel.clear();G.log="Gizli taşın eşini koydun; gösterge "+tn(gy.g)+" ıstakana döndü.";checkMust();return render()}
  if(t===G.must){G.log=me.openT<me.turns?"Soldan aldığın taş başkasının perine işlenemez; kendi yeni perinde kullan ya da eşiyle (aynı taş veya okey) çift yapıp çifte gidene işle.":"Açtığın turda soldan aldığın taşı kendi perlerinde kullanmalısın; başkasına işleyemezsin.";return render()}
   if(G.must&&me.rack.includes(G.must)){G.log="Önce soldan aldığın taşı bir perde indirmelisin (ya da 'Taşı geri koy'); sonra işleyebilirsin.";return render()}
  {const st0=G.sides&&G.sides.get(ml);if(st0&&st0.kok){G.log="Bu tur okey işlediğin küt perine başka taş işleyemez, okeyini de alamazsın.";return render()}}
  const TEK=!!G.tek,stT=G.sides&&G.sides.get(ml),dokun=!!stT&&!!(stT.L||stT.R||stT.sw||(stT.e&&(stT.e.L||stT.e.R)));
- if(!isOk(t)){const et0=evalMeld(ml.tiles),kut3=et0&&et0.type==="küt"&&ml.tiles.length<4;for(let w=0;w<ml.tiles.length;w++){if(kut3)break;if(!isOk(ml.tiles[w]))continue;const nt=ml.tiles.slice();nt[w]=t;const e=evalMeld(nt);if(e&&e.value===ml.value){const jk=ml.tiles[w];if(G.okPlaced&&G.okPlaced.has(jk)){G.log="Bu tur işlediğin okeyi geri alamazsın.";return render()}if(TEK&&dokun){G.log="Tek taş işlemi: bu tur bu pere taş işlediğin için okeyini alamazsın; bir turda bir pere aynı anda iki taş işlenmez.";return render()}jk.pen=null;if(TEK){if(!G.sides)G.sides=new Map();const sw=G.sides.get(ml)||{};sw.sw=true;G.sides.set(ml,sw)}ml.tiles=sortRun(nt,e.type);ml.value=e.value;me.rack=me.rack.filter(x=>x!==t);me.rack.push(jk);if(G.marks)G.marks[jk.id]=1;sel.clear();G.cm=true;G.log="Okeyi yerinden alıp ıstakana koydun; artık onu kullanabilirsin.";return render()}}}
+ if(!isOk(t)){const et0=evalMeld(ml.tiles),kut3=et0&&et0.type==="küt"&&ml.tiles.length<4;for(let w=0;w<ml.tiles.length;w++){if(kut3)break;if(!isOk(ml.tiles[w]))continue;const nt=ml.tiles.slice();nt[w]=t;const e=evalMeld(nt);if(e&&e.value===ml.value){const jk=ml.tiles[w];if(G.okPlaced&&G.okPlaced.has(jk)){G.log="Bu tur işlediğin okeyi geri alamazsın.";return render()}if(TEK&&dokun){G.log="Tek taş işlemi: bu tur bu pere taş işlediğin için okeyini alamazsın; bir turda bir pere aynı anda iki taş işlenmez.";return render()}jk.pen=null;if(TEK){if(!G.sides)G.sides=new Map();const sw=G.sides.get(ml)||{};sw.sw=true;G.sides.set(ml,sw)}mvAdd({a:"t",id:t.id,out:[jk.id]});ml.tiles=sortRun(nt,e.type);ml.value=e.value;me.rack=me.rack.filter(x=>x!==t);me.rack.push(jk);if(G.marks)G.marks[jk.id]=1;sel.clear();G.cm=true;G.log="Okeyi yerinden alıp ıstakana koydun; artık onu kullanabilirsin.";return render()}}}
  if(ml.type==="çift"){G.log="Çift perlere taş işlenemez; okey ancak çiftin taşıyla birebir aynı taşla (renk ve sayı) alınabilir.";return render()}
  if(me.rack.length<=1){G.log="Son taşını perlere koyarak bitiremezsin; eli bitirmek için son taşı yere atmalısın.";return render()}
  if(ikiYasak(0,me.rack.length-1)){G.log=IKI_MSG;return render()}
  if(TEK&&stT&&stT.sw){G.log="Tek taş işlemi: bu tur okeyini aldığın pere başka taş işleyemezsin.";return render()}{const why=chk(ml,t);if(why){G.log=why;return render()}}
  const fs=side&&isOk(t)&&ml.type==="seri"?side:null;const v=addMeld(ml,t,fs?side:0);if(!v){G.fs=null;G.log=fs!==null?"Okey o tarafa işlenemez (per orada bitiyor).":"Bu taş o pere işlemez.";return render()}
- const sdn=addSide(ml,v);if(TEK&&stT&&(stT[sdn]||(stT.e&&stT.e[sdn]))){G.fs=null;G.log=ml.type==="seri"?"Tek taş işlemi: bir turda perin bir tarafına okey dahil yalnızca bir taş işleyebilirsin.":"Tek taş işlemi: bir turda bu pere yalnızca bir taş işleyebilirsin.";return render()}const d=v.value-ml.value;G.fs=v.s!==undefined?v.s:null;ml.tiles=sortRun(ml.tiles.concat(t),v.type);G.fs=null;ml.value=v.value;G.touched.add(ml);{if(!G.sides)G.sides=new Map();const st=G.sides.get(ml)||{};G.sides.set(ml,st);if(isOk(t)){(G.okPlaced=G.okPlaced||new Set()).add(t);if(v.type==="küt")st.kok=true;st.e=st.e||{};st.e[sdn]=true}else{st[sdn]=true;if(st.e)st.e[sdn]=false}}G.cm=true;
+ const sdn=addSide(ml,v);if(TEK&&stT&&(stT[sdn]||(stT.e&&stT.e[sdn]))){G.fs=null;G.log=ml.type==="seri"?"Tek taş işlemi: bir turda perin bir tarafına okey dahil yalnızca bir taş işleyebilirsin.":"Tek taş işlemi: bir turda bu pere yalnızca bir taş işleyebilirsin.";return render()}const d=v.value-ml.value;mvAdd({a:"t",id:t.id});G.fs=v.s!==undefined?v.s:null;ml.tiles=sortRun(ml.tiles.concat(t),v.type);G.fs=null;ml.value=v.value;G.touched.add(ml);{if(!G.sides)G.sides=new Map();const st=G.sides.get(ml)||{};G.sides.set(ml,st);if(isOk(t)){(G.okPlaced=G.okPlaced||new Set()).add(t);if(v.type==="küt")st.kok=true;st.e=st.e||{};st.e[sdn]=true}else{st[sdn]=true;if(st.e)st.e[sdn]=false}}G.cm=true;
  me.rack=me.rack.filter(x=>x!==t);sel.clear();if(!same(ml.owner,0)){if(d>0)markPen(t,0,ml.owner,d*10);penalty(ml.owner,d*10,`Perine ${NAMES[0]} ${tn(t)} işledi (+${d} puan × 10)`)}checkMust();if(!me.rack.length)endHand(0,false);else render()}
 function discard(){if(G.over||G.turn!==0)return;if(G.phase==="draw"){G.log="Önce desteden ya da soldan taş çekmelisin.";return render()}if(!(G.phase==="play"||G.phase==="discardOnly"))return;const me=G.p[0];if(pend.length){G.log="Hazır perleri önce koy ya da geri al.";return render()}
  if(G.must&&me.rack.includes(G.must)){G.log="Soldan aldığın taşı kullanmadan atamazsın.";return render()}
  if(me.open&&me.openT===me.turns&&me.rack.length===1){G.log="Açtığın turda eli bitiremezsin: son taşı atmak yerine Açmayı geri al ile perlerini geri çek ya da taşı sakla.";toast("Açtığın turda el bitirilemez");return render()}
  if(me.rack.length===1&&ikiYasak(0,1)){G.log=IKI_MSG;toast("Bu masada 2 ayrı perle bitilmez");return render()}
- const t=me.rack.find(x=>sel.has(x.id));me.rack=me.rack.filter(x=>x!==t);me.disc.push(t);flushPen();G.takenT=null;sel.clear();me.turns++;G.touched=new Set();G.sides=new Map();G.okPlaced=new Set();setFlag(0,t);autoPen(0);G.bn="";
+ const t=me.rack.find(x=>sel.has(x.id));me.rack=me.rack.filter(x=>x!==t);me.disc.push(t);mvAdd({a:"x"});flushPen();G.takenT=null;sel.clear();me.turns++;G.touched=new Set();G.sides=new Map();G.okPlaced=new Set();setFlag(0,t);autoPen(0);G.bn="";
  if(!me.rack.length)return endHand(0,isOk(t));
  if(!G.deck.length)return endHand(-1);
  G.turn=1;G.phase="bot";render();setTimeout(botTurn,800)}
@@ -999,7 +1011,7 @@ function bestSetN0(r){const T=r.filter(t=>!isOk(t)),Wd=r.filter(isOk),n=T.length
 function bestSet(r){return bestSetN(r);let best={v:0,ms:[]};const cs=cands(r).map(ts=>({ts,v:evalMeld(ts)})).filter(x=>x.v);
  (function go(i,used,ms,v){if(v>best.v)best={v,ms:ms.slice()};for(let j=i;j<cs.length;j++){if(cs[j].ts.some(t=>used.has(t)))continue;cs[j].ts.forEach(t=>used.add(t));ms.push(cs[j]);go(j+1,used,ms,v+cs[j].v.value);ms.pop();cs[j].ts.forEach(t=>used.delete(t))}})(0,new Set(),[],0);
  return best}
-function botTurn(){if(G.over)return;if(onlBot())return;const k=G.turn,p=G.p[k];if(G.gs&&p.turns===0&&!p.gd&&p.rack.some(isInd)){p.gd=true;G.bn=(G.bn||"")+` ${NAMES[k]}: gösterge elimde.`}const BL0=G.table.length,BT0=G.table.map(m=>m.tiles.length),BD0=G.p[(k+3)%4].disc.length;
+function botTurn(){if(G.over)return;if(onlBot())return;const k=G.turn,p=G.p[k];if(G.gs&&p.turns===0&&!p.gd&&p.rack.some(isInd)){p.gd=true;G.bn=(G.bn||"")+` ${NAMES[k]}: gösterge elimde.`}const BL0=G.table.length,BT0=G.table.map(m=>m.tiles.length),BD0=G.p[(k+3)%4].disc.length;G.mv=[];
  {const pv=(k+3)%4,f=G.flags[pv];if(f&&!DUMB&&Math.random()<.6){penalty(pv,500,`Ceza taşı attı: ${tn(f.t)} (${f.type==="okey"?(G.big?"joker":"okey"):"işler"}), ${NAMES[k]} ihbar etti`);f.t.rep=true;G.flags[pv]=null}}let tk=null;
  if(!(k===G.start&&p.turns===0&&p.rack.length===15)){
   const pr=(k+3)%4,top=G.p[pr].disc[G.p[pr].disc.length-1];
@@ -1007,19 +1019,19 @@ function botTurn(){if(G.over)return;if(onlBot())return;const k=G.turn,p=G.p[k];i
    if(false);
    else if(p.pairOpen)ok=p.rack.some(x=>!isOk(x)&&!x.f&&x.c===top.c&&x.n===top.n);
    else{const b2=bestSet(p.rack.concat(top));ok=b2.ms.some(m=>m.ts.includes(top))&&(p.open||(b2.v>=51&&b2.v>G.maxOpen))}
-   if(ok&&Math.random()<.85){G.p[pr].disc.pop();G.flags[pr]=null;p.rack.push(top);tk={t:top,pr}}}
-  if(!tk){if(!G.deck.length)return endHand(-1);p.rack.push(G.deck.pop())}}
- if(DUMB&&!tk){const ok0=p.rack.find(isOk);if(ok0){p.rack=p.rack.filter(x=>x!==ok0);p.disc.push(ok0);p.turns++;setFlag(k,ok0);autoPen(k);if(!G.deck.length)return endHand(-1);G.turn=(k+1)%4;if(G.turn===0&&!(ONLG&&ONLG.srv)){G.phase="draw";G.log="Sıra sende."+(G.bn||"")}else setTimeout(botTurn,800);return render()}}
+   if(ok&&Math.random()<.85){G.p[pr].disc.pop();G.flags[pr]=null;p.rack.push(top);tk={t:top,pr};mvAdd({a:"l"})}}
+  if(!tk){if(!G.deck.length)return endHand(-1);p.rack.push(G.deck.pop());mvAdd({a:"d"})}}
+ if(DUMB&&!tk){const ok0=p.rack.find(isOk);if(ok0){p.rack=p.rack.filter(x=>x!==ok0);p.disc.push(ok0);mvAdd({a:"x"});p.turns++;setFlag(k,ok0);autoPen(k);if(!G.deck.length)return endHand(-1);G.turn=(k+1)%4;if(G.turn===0&&!(ONLG&&ONLG.srv)){G.phase="draw";G.log="Sıra sende."+(G.bn||"")}else setTimeout(botTurn,800);return render()}}
  const b=bestSet(p.rack);let bIki=false;
  if(b.ms.length&&b.ms.reduce((a,m)=>a+m.ts.length,0)<p.rack.length-(p.open?0:1)&&!p.pairOpen&&(p.open||((p.turns>0||!G.r1)&&b.v>=51&&b.v>G.maxOpen))){let bms=b.ms;if(p.open&&G.iki&&bms.length>=2){if(p.rack.length-bms.reduce((a,m)=>a+m.ts.length,0)<2)bms=[bms.slice().sort((x,y)=>y.v.value-x.v.value)[0]];if(bms.length>=2)bIki=true}if(!p.open){p.open=true;p.openT=p.turns;G.maxOpen=b.v;p.openVal=b.v}
-  bms.forEach(m=>{G.table.push({tiles:sortRun(m.ts,m.v.type),value:m.v.value,type:m.v.type,owner:k});p.rack=p.rack.filter(t=>!m.ts.includes(t))})}
- if((!p.open&&(p.turns>0||!G.r1))||p.pairOpen){const pr=botPairs(p.rack);if(pr.ms.length*2<p.rack.length-(p.open?0:1)&&(p.pairOpen||(pr.v>=51&&pr.v>G.maxOpen))){if(!p.open){p.open=true;p.openT=p.turns;p.pairOpen=true;G.maxOpen=pr.v;p.openVal=pr.v}pr.ms.forEach(m=>{G.table.push({tiles:m.ts,value:m.v,type:"çift",owner:k});p.rack=p.rack.filter(t=>!m.ts.includes(t))})}}
- if(p.open&&!p.pairOpen){const used=new Set();for(const t of p.rack.slice()){if(p.rack.length<=(p.openT===p.turns||bIki?2:1))break;if(tk&&t===tk.t)continue;for(const ml of G.table){if(used.has(ml)||ml.type==="çift")continue;const v=addMeld(ml,t);if(v){{const dd=v.value-ml.value;if(!same(ml.owner,k)){if(dd>0)markPen(t,k,ml.owner,dd*10);penalty(ml.owner,dd*10,`Perine ${NAMES[k]} ${tn(t)} işledi (+${dd} puan × 10)`)}}G.fs=v.s!==undefined?v.s:null;ml.tiles=sortRun(ml.tiles.concat(t),v.type);G.fs=null;ml.value=v.value;used.add(ml);p.rack=p.rack.filter(x=>x!==t);break}}}}
+  bms.forEach(m=>{mvAdd({a:"m",i:G.table.length});G.table.push({tiles:sortRun(m.ts,m.v.type),value:m.v.value,type:m.v.type,owner:k});p.rack=p.rack.filter(t=>!m.ts.includes(t))})}
+ if((!p.open&&(p.turns>0||!G.r1))||p.pairOpen){const pr=botPairs(p.rack);if(pr.ms.length*2<p.rack.length-(p.open?0:1)&&(p.pairOpen||(pr.v>=51&&pr.v>G.maxOpen))){if(!p.open){p.open=true;p.openT=p.turns;p.pairOpen=true;G.maxOpen=pr.v;p.openVal=pr.v}pr.ms.forEach(m=>{mvAdd({a:"m",i:G.table.length});G.table.push({tiles:m.ts,value:m.v,type:"çift",owner:k});p.rack=p.rack.filter(t=>!m.ts.includes(t))})}}
+ if(p.open&&!p.pairOpen){const used=new Set();for(const t of p.rack.slice()){if(p.rack.length<=(p.openT===p.turns||bIki?2:1))break;if(tk&&t===tk.t)continue;for(const ml of G.table){if(used.has(ml)||ml.type==="çift")continue;const v=addMeld(ml,t);if(v){{const dd=v.value-ml.value;if(!same(ml.owner,k)){if(dd>0)markPen(t,k,ml.owner,dd*10);penalty(ml.owner,dd*10,`Perine ${NAMES[k]} ${tn(t)} işledi (+${dd} puan × 10)`)}}mvAdd({a:"t",id:t.id});G.fs=v.s!==undefined?v.s:null;ml.tiles=sortRun(ml.tiles.concat(t),v.type);G.fs=null;ml.value=v.value;used.add(ml);p.rack=p.rack.filter(x=>x!==t);break}}}}
  if(tk&&!p.rack.includes(tk.t))penalty(tk.pr,val(tk.t)*10,`Attığı ${tn(tk.t)} taşını ${NAMES[k]} soldan alıp perde kullandı (10×${val(tk.t)})`);
  if(!p.rack.length)return endHand(k,false);
  let w=p.rack.map(t=>{const f=fc(t);let s=-G.p.flatMap(q=>q.disc).concat(G.table.flatMap(m=>m.tiles)).filter(o=>!isOk(o)&&fc(o).c===f.c&&fc(o).n===f.n).length;p.rack.forEach(o=>{if(o===t)return;const g=fc(o);if(isOk(o))s+=2;else if(g.n===f.n&&g.c!==f.c)s+=2;else if(g.c===f.c&&Math.abs(g.n-f.n)<=2&&g.n!==f.n)s+=2});return{t,s:isOk(t)?99:s+(flagMelds(t).length?50:0)}}).sort((a,b)=>a.s-b.s)[0].t;
  if(DUMB){const pt=p.rack.filter(t=>isOk(t)||flagMelds(t).length);if(pt.length)w=pt[Math.random()*pt.length|0]}
- p.rack=p.rack.filter(x=>x!==w);p.disc.push(w);p.turns++;setFlag(k,w);autoPen(k);
+ p.rack=p.rack.filter(x=>x!==w);p.disc.push(w);mvAdd({a:"x"});p.turns++;setFlag(k,w);autoPen(k);
  if(!p.rack.length)return endHand(k,isOk(w));
  if(!G.deck.length)return endHand(-1);
  G.turn=(k+1)%4;
@@ -1529,7 +1541,7 @@ function islemPair(k){if(G.over||G.turn!==0||G.phase!=="play")return;const me=G.
  if(ikiYasak(0,me.rack.length-2)){G.log=IKI_MSG;return render()}
  const v=evalMeld(ts);if(!v||v.type!=="çift"){G.log="Seçtiğin iki taş çift değil.";return render()}
  if(gyMeld({type:"çift",tiles:ts})){G.log="Gösterge çiftini sadece kendi perin olarak indirebilirsin.";return render()}
- const ml={tiles:sortRun(ts,"çift"),value:v.value,type:"çift",owner:k};G.table.push(ml);G.touched.add(ml);G.cm=true;
+ const ml={tiles:sortRun(ts,"çift"),value:v.value,type:"çift",owner:k};mvAdd({a:"m",i:G.table.length});G.table.push(ml);G.touched.add(ml);G.cm=true;
  me.rack=me.rack.filter(x=>!ts.includes(x));sel.clear();
  if(!same(k,0)){markPen(ml.tiles[0],0,k,v.value*10);penalty(k,v.value*10,`Çiftlerine ${NAMES[0]} ${tn(ml.tiles[0])} ${tn(ml.tiles[1])} işledi (+${v.value} puan × 10)`)}
  checkMust();G.log="Çift işlendi.";render()}
