@@ -833,15 +833,26 @@ function sahne(){if(!G||!G.p||!G.table)return;const key=G.hand+"|"+(G.bz||0)+"|"
     const t0=m.querySelector(".t"),tb=t0?t0.getBoundingClientRect():null,tw=tb?(yan?tb.height:tb.width):30;const g=m.cloneNode(true);g.style.setProperty("--tw",tw+"px");g.style.setProperty("--th",(tw*1.2157)+"px");g.style.display="flex";g.style.gap=getComputedStyle(m).gap;
     m.style.visibility="hidden";snFly(g,s0,{x:b.left+b.width/2,y:b.top+b.height/2},w,h,r,.6,1,()=>{sqApply()})})}
   // 3) işlenen taşlar ve alınan okeyler (mevcut perlerde)
-  for(let i=0;i<Math.min(prev.tab.length,cur.tab.length);i++){const a=new Set(prev.tab[i]),b=new Set(cur.tab[i]);const add=cur.tab[i].filter(id=>!a.has(id)),rem=prev.tab[i].filter(id=>!b.has(id));
+  // Sıra: önce okeyin yerine konan / işlenen normal taşlar (okey o anda oyuncuya uçar), en son okeylerin yeni yerlerine işlenmesi.
+  // Aynı perin içinde yer değiştiren okey de "çıktı + yeniden işlendi" sayılır (yoksa eski yeri boş kalıp okey hemen yeni yerinde görünüyordu).
+  const st3a=[],st3b=[];
+  for(let i=0;i<Math.min(prev.tab.length,cur.tab.length);i++){const a=new Set(prev.tab[i]),b=new Set(cur.tab[i]);
+   const com=prev.tab[i].filter(id=>b.has(id)),comC=cur.tab[i].filter(id=>a.has(id));
+   const moved=com.filter(id=>prev.ok.has(id)&&cur.ok.has(id)&&com.indexOf(id)!==comC.indexOf(id));
+   const add=cur.tab[i].filter(id=>!a.has(id)||moved.includes(id)),rem=prev.tab[i].filter(id=>!b.has(id)||moved.includes(id));
    const outs=rem.filter(id=>prev.ok.has(id));const ogh=new Map();outs.forEach(oid=>{const at=prev.pos.r.get(oid);if(!at)return;const gh=snTile({id:oid,c:0,n:1,f:false},0,0,"wt");gh.textContent="";gh.style.cssText=`position:fixed;left:${at.x-at.w/2}px;top:${at.y-at.h/2}px;width:${at.w}px;height:${at.h}px;margin:0;z-index:61;pointer-events:none;box-shadow:none`;snOv().appendChild(gh);SQH.g.push(gh);ogh.set(oid,gh)});
    const ghOff=oid=>{const gh=ogh.get(oid);if(gh){gh.remove();SQH.g=SQH.g.filter(x=>x!==gh)}};
-   add.forEach((id,j)=>{SQH.t.add(id);const out=j===0?outs:[];
-    steps.push(()=>{const e=document.querySelector(`.quad .meld .t[data-tid="${id}"]`),s0=seat();SQH.t.delete(id);
-     out.forEach(oid=>{ghOff(oid);const at=prev.pos.r.get(oid);if(at&&s0){const gh=snTile({id:oid,c:0,n:1,f:false},0,0,"wt");gh.classList.add("wt");gh.textContent="";snFly(gh,at,s0,prev.pos.rot.get(oid)%180?at.h:at.w,prev.pos.rot.get(oid)%180?at.w:at.h,prev.pos.rot.get(oid)||0,1,.6)}});
+   const okOut=oid=>{ghOff(oid);const at=prev.pos.r.get(oid),s0=seat();if(at&&s0){const gh=snTile({id:oid,c:0,n:1,f:false},0,0,"wt");gh.classList.add("wt");gh.textContent="";snFly(gh,at,s0,prev.pos.rot.get(oid)%180?at.h:at.w,prev.pos.rot.get(oid)%180?at.w:at.h,prev.pos.rot.get(oid)||0,1,.6)}};
+   const nAdd=add.filter(id=>!cur.ok.has(id)),oAdd=add.filter(id=>cur.ok.has(id));
+   const fly=(id,out)=>()=>{const e=document.querySelector(`.quad .meld .t[data-tid="${id}"]`),s0=seat();SQH.t.delete(id);out.forEach(okOut);
      if(!e||!s0){sqApply();return}const bb=e.getBoundingClientRect(),r=snRot(e),yan=Math.abs(r)===90,w=yan?bb.height:bb.width,h=yan?bb.width:bb.height;const g=e.cloneNode(true);e.style.visibility="hidden";
-     snFly(g,s0,{x:bb.left+bb.width/2,y:bb.top+bb.height/2},w,h,r,.6,1,()=>sqApply())})});
-   if(!add.length&&outs.length)steps.push(()=>{const s0=seat();outs.forEach(oid=>{ghOff(oid);const at=prev.pos.r.get(oid);if(at&&s0){const gh=snTile({id:oid,c:0,n:1,f:false},0,0,"wt");gh.textContent="";snFly(gh,at,s0,at.w,at.h,prev.pos.rot.get(oid)||0,1,.6)}})})}
+     snFly(g,s0,{x:bb.left+bb.width/2,y:bb.top+bb.height/2},w,h,r,.6,1,()=>sqApply())};
+   add.forEach(id=>SQH.t.add(id));
+   nAdd.forEach((id,j)=>st3a.push(fly(id,j===0?outs:[])));
+   if(!nAdd.length&&outs.length)st3a.push(()=>outs.forEach(okOut));
+   oAdd.forEach(id=>st3b.push(fly(id,[])))}
+  st3a.forEach(f=>steps.push(f));st3b.forEach(f=>steps.push(f));
+
   // 4) atılan taş
   if(cur.dl[k]===prev.dl[k]+1){SQH.d.add(k);steps.push(()=>{const c=$("c"+k),te=c&&c.querySelector(".t"),s0=seat();SQH.d.delete(k);if(!te||!s0){sqApply();return}
     const b=te.getBoundingClientRect(),mm=(c.style.transform||"").match(/rotate\((-?[\d.]+)deg\)/),r=mm?+mm[1]:0,yan=Math.abs(r)===90,w=yan?b.height:b.width,h=yan?b.width:b.height;
